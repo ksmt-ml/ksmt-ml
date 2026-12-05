@@ -39,7 +39,7 @@ def kind2_outcomes(data, repeats):
     return dict(total=totals, models=models)
 
 
-SOLVED_HEADING = "Разница в числе полностью решённых сессий (разработчики − по умолчанию)"
+SOLVED_HEADING = "Изменение числа полностью решённых сессий, ±"
 
 
 def solved_comparison(shipped, default):

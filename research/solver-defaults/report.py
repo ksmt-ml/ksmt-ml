@@ -43,11 +43,6 @@ def summarize(sessions, blocks):
 
 def render(data, blocks):
     rows, outcomes = summarize(json.loads((data / 'sessions.json').read_bytes()), blocks)
-    body = []
-    for app, count, comparable, ratio in rows:
-        effect = speedup(ratio)
-        solved = solved_comparison(outcomes[app]['shipped'], outcomes[app]['default'])
-        body.append(f'<tr><td>{escape(app)}</td><td>{count}</td><td>{solved}</td><td>{effect}</td></tr>')
     total = sum(r[1] for r in rows)
     overall = sum(outcomes.values(), Counter())
     stable = sum(r[2] for r in rows)
@@ -81,16 +76,24 @@ def render(data, blocks):
     else:
         coverage = json.loads((Path(__file__).parent/'kind2/outcomes.json').read_bytes())
     kind2 = section(summary, coverage)
+    applications = [('Kind 2', 'cvc5', summary['sessions'], coverage['total'], summary['ratio'])]
+    applications.extend((app, 'z3', count, outcomes[app], ratio) for app, count, _, ratio in rows)
+    body = []
+    for app, solver, count, solved, ratio in applications:
+        delta = solved_comparison(solved['shipped'], solved['default'])
+        body.append(f'<tr><td>{escape(app)}</td><td>{solver}</td><td>{count}</td><td>{delta}</td><td>{speedup(ratio)}</td></tr>')
     conflicts = coverage['total']['conflicts'] + sum(o['conflicts'] for o in outcomes.values())
     return f"""<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title><style>body{{max-width:860px;margin:3rem auto;padding:0 1rem;font:17px/1.5 system-ui;color:#172734}}table{{border-collapse:collapse;width:100%}}td,th{{padding:8px;text-align:left;border-bottom:1px solid #ccd4d5}}.gain,.faster{{color:#176832}}.loss,.slower{{color:#a12729}}</style>
+<title>{title}</title><style>body{{max-width:860px;margin:3rem auto;padding:0 1rem;font:17px/1.5 system-ui;color:#172734}}caption{{text-align:left;font-weight:600;margin-bottom:.6em}}table{{border-collapse:collapse;width:100%}}td,th{{padding:8px;text-align:left;border-bottom:1px solid #ccd4d5}}.gain,.faster{{color:#176832}}.loss,.slower{{color:#a12729}}</style>
 <h1>{title}</h1>
+<table><caption>Настройки разработчиков относительно настроек по умолчанию</caption>
+<thead><tr><th>Приложение</th><th>SMT-solver</th><th>Всего сессий</th><th>{SOLVED_HEADING}</th><th>{HEADING}</th></tr></thead><tbody>{''.join(body)}</tbody></table>
+<p>Плюс означает, что решено больше сессий, минус — меньше. {LEGEND} Время сравниваем по сессиям, в которых ответы совпали во всех повторах.</p>
 <p>Сессия считается полностью решённой, если при каждом повторе решатель успешно завершился и дал SAT или UNSAT на каждый запрос. Достаточно одного UNKNOWN, чтобы сессия не вошла в этот счёт.</p>
 <p>Для каждого запроса сопоставили исходный ответ и ответы обеих конфигураций во всех повторах. Число запросов, для которых встретились и SAT, и UNSAT, — {conflicts}. Модели для SAT и доказательства для UNSAT независимо не проверяли.</p>{kind2}<h2>Z3 в восьми приложениях</h2>
 <p>В выборке {len(rows)} приложений, в которых разработчики изменили настройки поиска Z3. Число записанных сессий — {total}. Разница в числе полностью решённых сессий при переходе со стандартных настроек на настройки разработчиков составила {solved_comparison(overall['shipped'], overall['default'])}. Каждую сессию воспроизвели с теми же запросами, версией Z3 и лимитами: четыре раза с настройками приложения и четыре раза с настройками Z3 по умолчанию. Измеряли время от запуска процесса Z3 до его завершения.</p>
 <p>В сравнение времени вошли {stable} сессий. В каждой из них Z3 с настройками приложения и Z3 со стандартными настройками дали один и тот же ответ на каждый запрос во всех четырёх повторах. Для каждой сессии взяли медиану четырёх отношений времени, затем усреднили отношения геометрически, дав равный вес каждому исходному примеру внутри приложения.</p>
-<p>{LEGEND}</p>
-<table><thead><tr><th>Приложение</th><th>Всего сессий</th><th>{SOLVED_HEADING}</th><th>{HEADING}</th></tr></thead><tbody>{''.join(body)}</tbody></table>
+
 <p>UNKNOWN означает, что решатель не смог установить ответ. Различия в ответах учитываются отдельно от времени. Ниже — изменения в первом парном повторе каждой сессии, в направлении от настроек приложения к стандартным настройкам Z3.</p><ul>{changed}</ul>{tsa}</html>"""
 
 if __name__ == '__main__':

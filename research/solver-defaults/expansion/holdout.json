@@ -1,0 +1,11 @@
+{
+  "Boogie": ["/Test/bitvectors/", "/Test/datatypes/"],
+  "Dafny": ["/VSComp2010/", "/VerifyThis2015/"],
+  "FStar": ["/data_structures/", "/verifythis/"],
+  "Kind 2": ["DockingExample", "/regression/success/map"],
+  "OpenJML": ["/T_show", "/T_WellDefined", "/T_MultipleBehaviors", "/T_assume"],
+  "Rosette": ["/sdsl/bv/test/", "/test/base/"],
+  "Silicon": ["/quantifiedpredicates/", "/tutorial/", "/quantifiedpermissions/sets/"],
+  "Stainless": ["/Nested", "/Associat", "/FloatingPoints", "/BinarySearchTree", "/Forall"],
+  "Verus": ["/integer_ring/", "/guide/"]
+}

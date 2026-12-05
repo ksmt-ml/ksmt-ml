@@ -1,6 +1,6 @@
 # Solver defaults and settings shipped by applications
 
-In 61 incremental sessions from eight applications, the application changed at least one Z3 search parameter. In 58 sessions both configurations reproduced all recorded answers in four paired repetitions. See the [experiment report](report.html) for the application-level results. The reference download also includes 54 timing controls and a separate live TSA panel.
+The expanded dataset contains 958 distinct incremental sessions from 172 source examples across nine applications (840 new sessions). See the [Russian report](report.html), [expanded acquisition and analysis instructions](expansion/README.md), [release downloads](https://github.com/ksmt-ml/ksmt-ml/releases/tag/solver-settings-v2) and [checksums](expansion/SHA256SUMS). Regenerate the current report with `python3 expansion/render.py expansion/summary.json report.html`. The two v1 releases below are the original measurements; `report.py` reproduces their report.
 
 ## Kind 2 and cvc5
 

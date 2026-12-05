@@ -1,0 +1,59 @@
+{
+  "models": {
+    "003-div-unsigned-valid.lus": {
+      "conflicts": 0,
+      "default": 4,
+      "shipped": 4
+    },
+    "014-mod-unsigned-invalid.lus": {
+      "conflicts": 0,
+      "default": 5,
+      "shipped": 5
+    },
+    "043-bvult-unsigned-valid.lus": {
+      "conflicts": 0,
+      "default": 3,
+      "shipped": 3
+    },
+    "array_ext_eq.lus": {
+      "conflicts": 0,
+      "default": 1,
+      "shipped": 2
+    },
+    "compress.lus": {
+      "conflicts": 0,
+      "default": 13,
+      "shipped": 13
+    },
+    "nested_quantifiers.lus": {
+      "conflicts": 0,
+      "default": 3,
+      "shipped": 3
+    },
+    "quantified_subrange_var.lus": {
+      "conflicts": 0,
+      "default": 8,
+      "shipped": 8
+    },
+    "stopwatch.lus": {
+      "conflicts": 0,
+      "default": 5,
+      "shipped": 5
+    },
+    "test_quantified_prop.lus": {
+      "conflicts": 0,
+      "default": 1,
+      "shipped": 6
+    },
+    "two_counters.lus": {
+      "conflicts": 0,
+      "default": 8,
+      "shipped": 8
+    }
+  },
+  "total": {
+    "conflicts": 0,
+    "default": 51,
+    "shipped": 57
+  }
+}

@@ -8,6 +8,7 @@ import json
 import statistics
 
 from dataset import treatment
+from kind2.section import section
 
 def summarize(sessions, blocks):
     apps = defaultdict(list)
@@ -64,9 +65,13 @@ def render(data, blocks):
         ratios = [float(r['shipped_over_default']) for r in values if r['shipped_over_default']]
         if len(ratios) == len(values) and ratios:
             tsa = f'<h2>TSA: время работы приложения</h2><p>На {len(values)} методах сравнили полный запуск TSA. Покрытие и результаты анализа совпали во всех парах. Время с настройками разработчиков изменилось от {(min(ratios)-1)*100:.1f}% до {(max(ratios)-1)*100:+.1f}%.</p>'
+    result = data/'kind2/summary.json'
+    if not result.is_file():
+        result = Path(__file__).parent/'kind2/summary.json'
+    kind2 = section(json.loads(result.read_bytes()))
     return f"""<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title><style>body{{max-width:860px;margin:3rem auto;padding:0 1rem;font:17px/1.5 system-ui;color:#172734}}table{{border-collapse:collapse;width:100%}}td,th{{padding:8px;text-align:left;border-bottom:1px solid #ccd4d5}}</style>
-<h1>{title}</h1>
+<h1>{title}</h1>{kind2}<h2>Z3 в восьми приложениях</h2>
 <p>В выборке {len(rows)} приложений, в которых разработчики изменили настройки поиска Z3. Число записанных сессий — {total}. Каждую сессию воспроизвели с теми же запросами, версией Z3 и лимитами: четыре раза с настройками приложения и четыре раза с настройками Z3 по умолчанию. Измеряли время от запуска процесса Z3 до его завершения.</p>
 <p>Число сессий с одинаковыми ответами на все запросы во всех повторах — {stable}. Только эти сессии вошли в сравнение времени. Для каждой сессии взяли медиану четырёх отношений времени, затем усреднили отношения геометрически, дав равный вес каждому исходному примеру внутри приложения.</p>
 <table><thead><tr><th>Приложение</th><th>Всего сессий</th><th>С совпавшими ответами</th><th>Время с настройками приложения относительно настроек по умолчанию</th></tr></thead><tbody>{''.join(body)}</tbody></table>

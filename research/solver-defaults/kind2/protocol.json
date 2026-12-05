@@ -1,0 +1,24 @@
+{
+  "kind2_revision":"1a05ebc42c5161b72030e69496b48e3483139ce4",
+  "kind2_version":"v3.0.0",
+  "cvc5_version":"1.4.2",
+  "capture_wall_seconds":15,
+  "replay_wall_seconds":10,
+  "pairs":6,
+  "seed":120603,
+  "search_flags":["--ext-rew-prep=use","--mbqi","--full-saturate-quant","--bitblast=eager"],
+  "models":[
+    "examples/two_counters.lus",
+    "tests/lustre/stopwatch-clocks.lus",
+    "tests/compress.lus",
+    "tests/lustre/stopwatch.lus",
+    "tests/regression/success/array_ext_eq.lus",
+    "tests/regression/success/inductive_array.lus",
+    "tests/regression/success/test_quantified_prop.lus",
+    "tests/regression/success/nested_quantifiers.lus",
+    "tests/regression/success/quantified_subrange_var.lus",
+    "tests/machine_integers/003-div-unsigned-valid.lus",
+    "tests/machine_integers/014-mod-unsigned-invalid.lus",
+    "tests/machine_integers/043-bvult-unsigned-valid.lus"
+  ]
+}

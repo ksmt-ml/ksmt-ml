@@ -2,7 +2,11 @@
 
 In 61 incremental sessions from eight applications, the application changed at least one Z3 search parameter. In 58 sessions both configurations reproduced all recorded answers in four paired repetitions. See the [experiment report](report.html) for the application-level results. The reference download also includes 54 timing controls and a separate live TSA panel.
 
-## Dataset v1
+## Kind 2 and cvc5
+
+Kind 2 v3.0.0 supplied nondefault cvc5 search settings in 57 distinct incremental sessions from ten models. The [pipeline and reproduction instructions](kind2/README.md) cover the primary comparison and a follow-up on changed answers. [Download the reference data or the separate tuner inputs](https://github.com/ksmt-ml/ksmt-ml/releases/tag/kind2-cvc5-v1).
+
+## Z3 dataset v1
 
 The two archives are attached to the [versioned release](https://github.com/ksmt-ml/ksmt-ml/releases/tag/solver-defaults-v1). The branch stores their [SHA-256 checksums](SHA256SUMS). Use Python 3.10+ and the standard library. Run the following in a scratch directory with this folder as $PIPELINE:
 

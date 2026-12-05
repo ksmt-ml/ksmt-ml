@@ -1,0 +1,165 @@
+{
+  "ablation": [
+    {
+      "flags": [],
+      "sessions": 6,
+      "timeouts": 0
+    },
+    {
+      "flags": [
+        "--ext-rew-prep=use"
+      ],
+      "sessions": 6,
+      "timeouts": 0
+    },
+    {
+      "flags": [
+        "--mbqi"
+      ],
+      "sessions": 6,
+      "recovered": 6,
+      "timeouts": 0
+    },
+    {
+      "flags": [
+        "--full-saturate-quant"
+      ],
+      "sessions": 6,
+      "timeouts": 12
+    },
+    {
+      "flags": [
+        "--ext-rew-prep=use",
+        "--mbqi"
+      ],
+      "sessions": 6,
+      "recovered": 6,
+      "timeouts": 0
+    },
+    {
+      "flags": [
+        "--ext-rew-prep=use",
+        "--full-saturate-quant"
+      ],
+      "sessions": 6,
+      "timeouts": 12
+    },
+    {
+      "flags": [
+        "--mbqi",
+        "--full-saturate-quant"
+      ],
+      "sessions": 6,
+      "recovered": 6,
+      "timeouts": 0
+    },
+    {
+      "flags": [
+        "--ext-rew-prep=use",
+        "--mbqi",
+        "--full-saturate-quant"
+      ],
+      "sessions": 6,
+      "recovered": 6,
+      "timeouts": 0
+    }
+  ],
+  "models": {
+    "003-div-unsigned-valid.lus": {
+      "total": 4,
+      "comparable": 4,
+      "ratio": 1.0431263404345832,
+      "median_default_ms": 7.814946749999999,
+      "median_shipped_ms": 7.835249000000001
+    },
+    "014-mod-unsigned-invalid.lus": {
+      "total": 5,
+      "comparable": 5,
+      "ratio": 1.0760642792015607,
+      "median_default_ms": 9.0397665,
+      "median_shipped_ms": 11.091020499999999
+    },
+    "043-bvult-unsigned-valid.lus": {
+      "total": 3,
+      "comparable": 3,
+      "ratio": 1.0998833971211213,
+      "median_default_ms": 8.732457499999999,
+      "median_shipped_ms": 9.358387999999998
+    },
+    "array_ext_eq.lus": {
+      "total": 2,
+      "comparable": 1,
+      "ratio": 1.1023103205696476,
+      "median_default_ms": 20.493047,
+      "median_shipped_ms": 22.4593775
+    },
+    "compress.lus": {
+      "total": 13,
+      "comparable": 13,
+      "ratio": 1.027230401342757,
+      "median_default_ms": 20.6560765,
+      "median_shipped_ms": 24.16841
+    },
+    "nested_quantifiers.lus": {
+      "total": 3,
+      "comparable": 3,
+      "ratio": 1.0347717221710264,
+      "median_default_ms": 13.020762,
+      "median_shipped_ms": 13.196587999999998
+    },
+    "quantified_subrange_var.lus": {
+      "total": 8,
+      "comparable": 8,
+      "ratio": 1.0676359577786527,
+      "median_default_ms": 10.3773835,
+      "median_shipped_ms": 11.22412125
+    },
+    "stopwatch.lus": {
+      "total": 5,
+      "comparable": 5,
+      "ratio": 0.9920334311939174,
+      "median_default_ms": 16.337074,
+      "median_shipped_ms": 15.237706
+    },
+    "test_quantified_prop.lus": {
+      "total": 6,
+      "comparable": 1,
+      "ratio": 1.1348894959062887,
+      "median_default_ms": 23.7097065,
+      "median_shipped_ms": 26.869287999999997
+    },
+    "two_counters.lus": {
+      "total": 8,
+      "comparable": 8,
+      "ratio": 1.0747070371847,
+      "median_default_ms": 17.791423,
+      "median_shipped_ms": 18.669743750000002
+    }
+  },
+  "attempted": 12,
+  "sessions": 57,
+  "checks": 507,
+  "comparable": 51,
+  "runs": 684,
+  "per_arm": {
+    "default": {
+      "unsat": 1758,
+      "sat": 1212,
+      "unknown": 72
+    },
+    "shipped": {
+      "unsat": 1758,
+      "sat": 1284
+    }
+  },
+  "ratio": 1.0645182791388128,
+  "differences": [
+    {
+      "arm": "default",
+      "recorded": "sat",
+      "observed": "unknown",
+      "positions": 12,
+      "sessions": 6
+    }
+  ]
+}

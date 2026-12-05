@@ -39,15 +39,13 @@ def kind2_outcomes(data, repeats):
     return dict(total=totals, models=models)
 
 
-SOLVED_HEADING = "Полностью решено сессий: настройки разработчиков / по умолчанию"
+SOLVED_HEADING = "Разница в числе полностью решённых сессий (разработчики − по умолчанию)"
 
 
 def solved_comparison(shipped, default):
-    counts = f"{shipped} против {default}"
-    if shipped == default:
-        return f"×1.00 ({counts})" if default else counts
-    label = "решено больше" if shipped > default else "решено меньше"
-    style = "gain" if shipped > default else "loss"
-    value = f"×{shipped / default:.2f}" if default else counts
-    factor = f'<strong class="{style}" title="{label}">{value}</strong>'
-    return f"{factor} ({counts})" if default else factor
+    difference = shipped - default
+    if difference == 0:
+        return "0"
+    if difference > 0:
+        return f'<strong class="gain">+{difference}</strong>'
+    return f'<strong class="loss">−{-difference}</strong>'

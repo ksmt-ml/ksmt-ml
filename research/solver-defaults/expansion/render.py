@@ -20,6 +20,7 @@ COLUMNS = [
     HEADING,
     "Какие настройки меняли",
 ]
+PIPELINE = "https://github.com/ksmt-ml/ksmt-ml/tree/experiments/shipped-vs-default/research/solver-defaults"
 RELEASE = "https://github.com/ksmt-ml/ksmt-ml/releases/tag/solver-settings-v2"
 
 
@@ -84,7 +85,7 @@ def report(summary, wiki=False):
         ]
         return (
             "\n".join(lines + ["| " + " | ".join(cells) + " |" for cells in table])
-            + "\n"
+            + f"\n\n[Пайплайн эксперимента]({PIPELINE}) · [Скачать датасет]({RELEASE})\n"
         )
     headers = "".join('<th scope="col">' + escape(c) + "</th>" for c in COLUMNS)
     rows = "".join(
@@ -95,9 +96,10 @@ def report(summary, wiki=False):
 <title>{TITLE}</title><style>body{{max-width:920px;margin:3rem auto;padding:0 1rem;font:17px/1.5 system-ui;color:#172734}}table{{border-collapse:collapse;width:100%}}td,th{{padding:8px;text-align:left;border-bottom:1px solid #ccd4d5}}.gain,.faster{{color:#176832}}.loss,.slower{{color:#a12729}}</style>
 <h1>{TITLE}</h1><p>{text}</p>
 <table><thead><tr>{headers}</tr></thead><tbody>{rows}</tbody></table>
+<p><a href="{PIPELINE}">Пайплайн эксперимента</a> · <a href="{RELEASE}">Скачать датасет</a></p>
 <p>Сессия полностью решена, если все запросы во всех повторах завершились ответом SAT или UNSAT. Разница показывает, на сколько больше или меньше таких сессий дали настройки разработчиков. Ускорение равно времени по умолчанию, делённому на время с настройками разработчиков. Каждому исходному примеру в оценке времени дали одинаковый вес.</p>
 <p>Из {totals['sessions']} сессий в сравнение времени вошли {totals['comparable']}. Число запросов в объединённой выборке — {totals['checks']}. Запросов, получивших и SAT, и UNSAT, — {totals['conflicts']}. Выборка состоит из примеров и тестов проектов, которые удалось воспроизвести с настройками приложения.</p>
-<p><a href="{RELEASE}">Датасет и исходные измерения</a></p></html>"""
+</html>"""
 
 
 if __name__ == "__main__":

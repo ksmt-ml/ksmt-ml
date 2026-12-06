@@ -1,0 +1,58 @@
+{
+  "Boogie": [
+    "smt.mbqi true → false"
+  ],
+  "Dafny": [
+    "auto_config true → false",
+    "smt.arith.solver 6 → 2",
+    "smt.case_split 1 → 3",
+    "smt.delay_units false → true",
+    "smt.mbqi true → false",
+    "smt.qi.eager_threshold 10 → 44"
+  ],
+  "FStar": [
+    "auto_config true → false",
+    "pi.decompose_patterns true → false",
+    "rewriter.enable_der true → false",
+    "rewriter.sort_disjunctions true → false",
+    "smt.arith.nl.grobner_expand_terms true → false",
+    "smt.case_split 1 → 3",
+    "smt.mbqi true → false"
+  ],
+  "Kind 2": [
+    "ext-rew-prep off → use",
+    "full-saturate-quant false → true",
+    "mbqi false → true",
+    "bitblast lazy → eager (107/591)"
+  ],
+  "OpenJML": [
+    "auto_config true → false",
+    "smt.mbqi true → false"
+  ],
+  "Rosette": [
+    "smt.mbqi.max_iterations 1000 → 10000000"
+  ],
+  "Silicon": [
+    "auto_config true → false",
+    "smt.arith.solver 6 → 2",
+    "smt.case_split 1 → 3",
+    "smt.delay_units false → true",
+    "smt.mbqi true → false",
+    "smt.qi.eager_threshold 10 → 100",
+    "smt.qi.max_multi_patterns 0 → 1000"
+  ],
+  "Stainless": [
+    "combined_solver.ignore_solver1 false → true"
+  ],
+  "Verus": [
+    "auto_config true → false",
+    "pi.enabled true → false",
+    "rewriter.sort_disjunctions true → false",
+    "smt.arith.nl true → false",
+    "smt.arith.solver 6 → 2",
+    "smt.case_split 1 → 3",
+    "smt.delay_units false → true",
+    "smt.mbqi true → false",
+    "smt.qi.eager_threshold 10 → 100"
+  ]
+}

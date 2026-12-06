@@ -18,18 +18,20 @@ COLUMNS = [
     "Сессий",
     SOLVED_HEADING,
     HEADING,
+    "Какие настройки меняли",
 ]
 RELEASE = "https://github.com/ksmt-ml/ksmt-ml/releases/tag/solver-settings-v2"
 
 
 def report(summary, wiki=False):
+    settings = json.loads(Path(__file__).with_name("settings.json").read_bytes())
     totals = {
         k: sum(r[k] for r in summary.values())
         for k in ("sessions", "checks", "comparable", "conflicts")
     }
     text = (
         f"На Intel Core i7-1260P под Linux мы сравнили настройки разработчиков со стандартными "
-        f"на {totals['sessions']} инкрементальных сессиях, "
+        f"на {totals['sessions']} сессиях с несколькими запросами, "
         "измеряя ускорение только при совпадении ответов во всех повторах."
     )
     table = []
@@ -69,7 +71,8 @@ def report(summary, wiki=False):
         else:
             change = solved_comparison(r["shipped"], r["default"])
             factor = speedup(r["ratio"])
-        table.append(cells + [change, factor])
+        options = "<br>".join(escape(entry) for entry in settings[app])
+        table.append(cells + [change, factor, options])
     if wiki:
         lines = [
             "## " + TITLE,
@@ -77,7 +80,7 @@ def report(summary, wiki=False):
             text,
             "",
             "| " + " | ".join(COLUMNS) + " |",
-            "| --- | --- | ---: | ---: | ---: |",
+            "| --- | --- | ---: | ---: | ---: | --- |",
         ]
         return (
             "\n".join(lines + ["| " + " | ".join(cells) + " |" for cells in table])

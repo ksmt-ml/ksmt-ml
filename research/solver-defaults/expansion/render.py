@@ -15,7 +15,6 @@ TITLE = "Что дают настройки cvc5 и Z3, выбранные ра�
 COLUMNS = [
     "Приложение",
     "SMT-solver",
-    "Исходных примеров",
     "Сессий",
     SOLVED_HEADING,
     HEADING,
@@ -26,11 +25,11 @@ RELEASE = "https://github.com/ksmt-ml/ksmt-ml/releases/tag/solver-settings-v2"
 def report(summary, wiki=False):
     totals = {
         k: sum(r[k] for r in summary.values())
-        for k in ("sources", "sessions", "checks", "comparable", "conflicts")
+        for k in ("sessions", "checks", "comparable", "conflicts")
     }
     text = (
         f"На Intel Core i7-1260P под Linux мы сравнили настройки разработчиков со стандартными "
-        f"на {totals['sessions']} инкрементальных сессиях из {totals['sources']} исходных примеров, "
+        f"на {totals['sessions']} инкрементальных сессиях, "
         "измеряя ускорение только при совпадении ответов во всех повторах."
     )
     table = []
@@ -48,7 +47,6 @@ def report(summary, wiki=False):
         cells = [
             "F★" if app == "FStar" else app,
             r["engine"],
-            str(r["sources"]),
             str(r["sessions"]),
         ]
         delta = r["shipped"] - r["default"]
@@ -79,7 +77,7 @@ def report(summary, wiki=False):
             text,
             "",
             "| " + " | ".join(COLUMNS) + " |",
-            "| --- | --- | ---: | ---: | ---: | ---: |",
+            "| --- | --- | ---: | ---: | ---: |",
         ]
         return (
             "\n".join(lines + ["| " + " | ".join(cells) + " |" for cells in table])

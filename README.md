@@ -45,9 +45,9 @@ the tested setup, check out these companion commits before running the smoke.
 
 | Checkout | Commit |
 | --- | --- |
-| `ksmt` | `7c89dc32cf78b8b2c84fc1f0ee6adbd13f6b98bb` |
-| `ksmt-ml-tuner` | `e6f4d80a2eb4ee5c7324ce579c36a4955966910d` |
-| `tsa` | `c37c1c0b089caa999d23287fa37975b53206d84f` |
+| `ksmt` | `b5c35bb781e927f170f48d5671403431ded7ac52` |
+| `ksmt-ml-tuner` | `98d8f3baa2c47710af22ff6622fbceffbde926bb` |
+| `tsa` | `a1135ff562c740d0592a8ee56ed66e61bc810b01` |
 
 ```bash
 make search-env
@@ -140,6 +140,19 @@ Not production interfaces:
 | multi-seed campaign and ablation | complete; no general gain, one finalist rejected for wrong answers |
 | positive performance claim | none |
 
+## Documentation map
+
+Start with docs/project-mental-model-ru.md for the architecture, provider modes,
+evidence levels, and current limitations. GLOSSARY.md defines the shared domain
+terms.
+
+Choose a scenario-specific guide:
+
+- docs/worker-smoke-quickstart-ru.md — external worker and fresh-TSA integration;
+- docs/demo-end-to-end-quickstart-ru.md — development/holdout campaign smoke;
+- docs/demo-end-to-end-ru.md — full experimental protocol;
+- docs/next-multi-seed-experiment-runbook-ru.md — staged multi-seed evidence.
+
 ## Development
 
 Requirements are Python 3.12 and GNU Make.
@@ -151,7 +164,8 @@ Requirements are Python 3.12 and GNU Make.
 The roadmap is PROJECT_PLAN.md. Claim-bearing evaluation requirements are in
 docs/experiment-protocol.md.
 
-The operational walkthrough for the experimental pipeline is in
+For the experimental campaign on the current main/master branches, start with
+docs/demo-end-to-end-quickstart-ru.md. The full operational protocol is in
 docs/demo-end-to-end-ru.md.
 
 The historical Russian runbook for the completed multi-seed campaign is in

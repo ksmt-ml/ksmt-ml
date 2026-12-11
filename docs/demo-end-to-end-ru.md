@@ -43,12 +43,13 @@ done
 `requirements-search.txt`:
 
 ```bash
-make search-env
-make check
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements-search.txt
+PATH="$PWD/.venv/bin:$PATH" make check
 ```
 
-`make search-env` создаёт `.venv` и устанавливает ConfigSpace 1.2.2 и SMAC
-2.4.1. Сгенерированные профили и run history сохраняются под `experiments/` и
+Так `.venv` гарантированно использует Python 3.12 и содержит ConfigSpace 1.2.2
+и SMAC 2.4.1. Сгенерированные профили и run history сохраняются под `experiments/` и
 игнорируются Git.
 
 ## 2. Выбор campaign и workload
@@ -220,7 +221,7 @@ Retained candidate обязан иметь ноль wrong answers, timeout-ов 
 
 Этот summary подтверждает только replay-level gain. Перенос ускорения в полное
 время TSA требует отдельного свежего запуска TSA с уже выбранной конфигурацией;
-текущий demo-контур такой performance gate не автоматизирует.
+текущий experimental-контур такой performance gate не автоматизирует.
 
 ## 7. Один вызов после capture
 

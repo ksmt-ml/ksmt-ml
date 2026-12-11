@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ksmt-ml/ksmt
-          ref: 7a245ee0cb3c92134641115b966397276a06bb1f
+          ref: 7c89dc32cf78b8b2c84fc1f0ee6adbd13f6b98bb
           path: ksmt
           persist-credentials: false
           token: ${{ secrets.KSMT_SMOKE_READ_TOKEN || github.token }}
@@ -46,7 +46,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ksmt-ml/tsa
-          ref: 477c6051608d31f18411a63d56f5a294c085acc9
+          ref: 9e9792b37c34bc3472be9a517d47b0074742e7ca
           path: tsa
           persist-credentials: false
           token: ${{ secrets.KSMT_SMOKE_READ_TOKEN || github.token }}

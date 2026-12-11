@@ -16,6 +16,7 @@ from ksmt_ml.search import (
     FileSearchStore,
     RandomSearchStrategy,
     SearchError,
+    TrialResult,
     _build_parser,
 )
 from tests.test_search import experiment_contract, parameter_space
@@ -49,6 +50,23 @@ def paramils_arguments():
     arguments.perturbation_size = 2
     arguments.restart_probability = 0.01
     return arguments
+
+
+def successful_result(request):
+    return TrialResult(
+        request_id=request.request_id,
+        candidate_id=request.candidate["candidateId"],
+        instance_id=request.instance_id,
+        seed=request.seed,
+        repetition=request.repetition,
+        budget=request.budget,
+        status="SUCCESS",
+        cost=1.0,
+        duration_nanos=1,
+        censored=False,
+        correctness="CORRECT",
+        cache_hit=False,
+    )
 
 
 class ProviderRegistryTest(unittest.TestCase):
@@ -119,6 +137,28 @@ class ProviderRegistryTest(unittest.TestCase):
             strategy.ask().candidate,
             ParamIlsSearchStrategy(parameter_space(), seed=0).ask().candidate,
         )
+
+    def test_registered_paramils_rejected_duplicate_completes_perturbation(self):
+        arguments = paramils_arguments()
+        arguments.neighborhood_samples = 1
+        arguments.restart_probability = 0.0
+        contract = make_strategy_contract(arguments, math.exp(5.0) * 10.0)
+        strategy = construct_offline_strategy(
+            contract, parameter_space(), instance_id="whole-workload-v0"
+        )
+        initial = strategy.ask()
+        strategy.tell(successful_result(initial))
+        neighbor = strategy.ask()
+        strategy.tell(successful_result(neighbor))
+        duplicate = strategy.ask()
+        self.assertEqual(strategy.snapshot()["phaseKind"], "perturbation")
+
+        strategy.reject(duplicate)
+        state = strategy.snapshot()
+        validate_strategy_checkpoint(state)
+
+        self.assertEqual(state["phaseKind"], "local")
+        self.assertEqual(state["observationCount"], 2)
 
     def test_registry_constructs_existing_strategy_classes_and_sequences(self):
         random_contract = make_strategy_contract(search_arguments(), math.exp(5.0) * 10.0)

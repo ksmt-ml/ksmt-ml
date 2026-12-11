@@ -68,7 +68,10 @@ class ParamIlsSearchStrategy:
         self._evaluation_seed = evaluation_seed
         self._repetition = repetition
         self._budget = budget
-        self._centre = candidate_from_values(parameter_space, {}, "paramils-v0")
+        self._default_candidate = candidate_from_values(
+            parameter_space, {}, "paramils-v0"
+        )
+        self._centre = copy.deepcopy(self._default_candidate)
         self._best_cost: float | None = None
         self._phase = 0
         self._phase_kind = "initial"
@@ -130,10 +133,11 @@ class ParamIlsSearchStrategy:
 
     def tell(self, result: TrialResult, *, penalty: float | None = None) -> None:
         _validate_trial_result(result)
-        pending = self._pending.pop(result.request_id, None)
+        pending = self._pending.get(result.request_id)
         if pending is None or pending["candidate"]["candidateId"] != result.candidate_id:
             raise SearchError("ParamILS result has no matching pending proposal")
         cost = result_cost(result, self._failure_cost, penalty)
+        del self._pending[result.request_id]
         self._observation_count += 1
         phase_kind = pending["phaseKind"]
         if phase_kind == "initial":
@@ -161,7 +165,16 @@ class ParamIlsSearchStrategy:
 
     def reject(self, request: TrialRequest) -> None:
         _validate_trial_request(request)
-        self._pending.pop(request.request_id, None)
+        pending = self._pending.pop(request.request_id, None)
+        if pending is None:
+            return
+        phase_kind = pending["phaseKind"]
+        if phase_kind == "local":
+            self._local_sample_count += 1
+        elif phase_kind in {"perturbation", "restart"}:
+            self._phase += 1
+            self._phase_kind = "local"
+            self._local_sample_count = 0
 
     def snapshot(self) -> dict[str, Any]:
         return {
@@ -247,6 +260,7 @@ class ParamIlsSearchStrategy:
             edited = self._one_edit_candidate(values, generator)
             if edited is None:
                 if candidate is None:
+                    self._phase_kind = "restart"
                     return self._random_candidate(generator)
                 break
             values, candidate = edited
@@ -287,7 +301,7 @@ class ParamIlsSearchStrategy:
                 )
             except EvaluatorError:
                 continue
-        raise SearchError("failed to sample a constraint-valid ParamILS restart")
+        return copy.deepcopy(self._default_candidate)
 
 
 def _validate_paramils_parameters(

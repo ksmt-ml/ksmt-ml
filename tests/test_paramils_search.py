@@ -1,6 +1,8 @@
 import copy
 import math
 import unittest
+from dataclasses import replace
+from unittest.mock import patch
 
 from ksmt_ml.evaluator import normalize_candidate
 from ksmt_ml.paramils_search import ParamIlsSearchStrategy
@@ -54,23 +56,79 @@ def conditional_space():
     return space
 
 
-def tell_result(strategy, request, *, cost=1.0, status="SUCCESS", penalty=None):
+def singleton_space():
+    space = parameter_space()
+    space["options"] = {
+        "mode": {
+            "kind": "categorical",
+            "values": ["only"],
+            "default": "only",
+        }
+    }
+    return space
+
+
+def fully_constrained_space():
+    space = boolean_space()
+    space["constraints"] = [
+        {
+            "kind": "forbid",
+            "when": {"option": "flag", "equals": True},
+            "reason": "only the default is valid",
+        }
+    ]
+    return space
+
+
+def later_edit_space():
+    space = parameter_space()
+    space["options"] = {
+        "fixed": {
+            "kind": "categorical",
+            "values": ["only"],
+            "default": "only",
+        },
+        "switch": {"kind": "boolean", "default": False},
+    }
+    return space
+
+
+class FixedGenerator:
+    def __init__(self, option_indices=(), *, random_value=0.0):
+        self._option_indices = iter(option_indices)
+        self._random_value = random_value
+
+    def random(self):
+        return self._random_value
+
+    def randrange(self, count):
+        return next(self._option_indices)
+
+    def choice(self, values):
+        return values[0]
+
+
+def trial_result(request, *, cost=1.0, status="SUCCESS"):
     eligible = status == "SUCCESS"
+    return TrialResult(
+        request_id=request.request_id,
+        candidate_id=request.candidate["candidateId"],
+        instance_id=request.instance_id,
+        seed=request.seed,
+        repetition=request.repetition,
+        budget=request.budget,
+        status=status,
+        cost=cost if eligible else None,
+        duration_nanos=1,
+        censored=status == "TIMEOUT",
+        correctness="CORRECT" if eligible else "NOT_ESTABLISHED",
+        cache_hit=False,
+    )
+
+
+def tell_result(strategy, request, *, cost=1.0, status="SUCCESS", penalty=None):
     strategy.tell(
-        TrialResult(
-            request_id=request.request_id,
-            candidate_id=request.candidate["candidateId"],
-            instance_id=request.instance_id,
-            seed=request.seed,
-            repetition=request.repetition,
-            budget=request.budget,
-            status=status,
-            cost=cost if eligible else None,
-            duration_nanos=1,
-            censored=status == "TIMEOUT",
-            correctness="CORRECT" if eligible else "NOT_ESTABLISHED",
-            cache_hit=False,
-        ),
+        trial_result(request, cost=cost, status=status),
         penalty=penalty,
     )
 
@@ -153,9 +211,11 @@ class ParamIlsSearchStrategyTest(unittest.TestCase):
             boolean_space(), seed=17, restart_probability=0.0
         )
         tell_result(strategy, strategy.ask(), cost=1.0)
-        for _ in range(32):
-            tell_result(strategy, strategy.ask(), cost=1.0)
+        tell_result(strategy, strategy.ask(), cost=1.0)
+        for _ in range(31):
+            strategy.reject(strategy.ask())
 
+        self.assertEqual(strategy.snapshot()["localSampleCount"], 32)
         request = strategy.ask()
         state = strategy.snapshot()
 
@@ -176,27 +236,99 @@ class ParamIlsSearchStrategyTest(unittest.TestCase):
 
         self.assertEqual(strategy.snapshot()["phaseKind"], "restart")
 
-    def test_perturbation_falls_back_when_no_distinct_edit_exists(self):
+    def test_rejected_perturbation_completes_phase(self):
         strategy = ParamIlsSearchStrategy(
             boolean_space(),
+            seed=17,
+            neighborhood_samples=1,
+            restart_probability=0.0,
+        )
+        tell_result(strategy, strategy.ask(), cost=1.0)
+        tell_result(strategy, strategy.ask(), cost=1.0)
+        duplicate = strategy.ask()
+        self.assertEqual(strategy.snapshot()["phaseKind"], "perturbation")
+
+        strategy.reject(duplicate)
+
+        state = strategy.snapshot()
+        self.assertEqual(state["phaseKind"], "local")
+        self.assertEqual(state["localSampleCount"], 0)
+        self.assertEqual(state["observationCount"], 2)
+        self.assertEqual(strategy.ask().candidate["options"], {"flag": True})
+
+    def test_rejected_restart_completes_phase(self):
+        strategy = ParamIlsSearchStrategy(
+            boolean_space(),
+            seed=17,
+            neighborhood_samples=1,
+            restart_probability=1.0,
+        )
+        tell_result(strategy, strategy.ask(), cost=1.0)
+        tell_result(strategy, strategy.ask(), cost=1.0)
+        duplicate = strategy.ask()
+        self.assertEqual(strategy.snapshot()["phaseKind"], "restart")
+
+        strategy.reject(duplicate)
+
+        self.assertEqual(strategy.snapshot()["phaseKind"], "local")
+        self.assertEqual(strategy.snapshot()["observationCount"], 2)
+
+    def test_perturbation_randomly_restarts_when_first_edit_is_impossible(self):
+        strategy = ParamIlsSearchStrategy(
+            singleton_space(),
             seed=17,
             neighborhood_samples=1,
             perturbation_size=2,
             restart_probability=0.0,
         )
         tell_result(strategy, strategy.ask(), cost=1.0)
+        strategy.reject(strategy.ask())
 
-        for _ in range(3):
-            request = strategy.ask()
-            phase_kind = strategy.snapshot()["phaseKind"]
-            tell_result(strategy, request, cost=2.0)
-            if phase_kind == "perturbation":
-                break
-        else:
-            self.fail("perturbation did not finish within a bounded number of asks")
+        fallback = strategy.ask()
 
-        self.assertEqual(request.candidate["options"], {})
-        normalize_candidate(request.candidate, boolean_space())
+        self.assertEqual(strategy.snapshot()["phaseKind"], "restart")
+        self.assertEqual(fallback.candidate["options"], {})
+        normalize_candidate(fallback.candidate, singleton_space())
+
+    def test_perturbation_keeps_maximally_perturbed_candidate_when_later_edit_is_impossible(self):
+        generators = [
+            FixedGenerator(random_value=1.0),
+            FixedGenerator([1], random_value=1.0),
+            FixedGenerator([1] + [0] * 100, random_value=1.0),
+        ]
+        strategy = ParamIlsSearchStrategy(
+            later_edit_space(),
+            seed=17,
+            neighborhood_samples=1,
+            perturbation_size=2,
+            restart_probability=0.0,
+        )
+        with patch(
+            "ksmt_ml.paramils_search._proposal_generator",
+            side_effect=generators,
+        ):
+            tell_result(strategy, strategy.ask(), cost=1.0)
+            tell_result(strategy, strategy.ask(), cost=1.0)
+            perturbed = strategy.ask()
+
+        self.assertEqual(strategy.snapshot()["phaseKind"], "perturbation")
+        self.assertEqual(perturbed.candidate["options"], {"switch": True})
+        normalize_candidate(perturbed.candidate, later_edit_space())
+
+    def test_random_fallback_returns_default_after_sampling_is_exhausted(self):
+        generators = [FixedGenerator(), FixedGenerator([0] * 100)]
+        strategy = ParamIlsSearchStrategy(
+            fully_constrained_space(), seed=17, restart_probability=0.0
+        )
+        with patch(
+            "ksmt_ml.paramils_search._proposal_generator",
+            side_effect=generators,
+        ):
+            tell_result(strategy, strategy.ask(), cost=1.0)
+            fallback = strategy.ask()
+
+        self.assertEqual(fallback.candidate["options"], {})
+        normalize_candidate(fallback.candidate, fully_constrained_space())
 
     def test_restore_with_pending_matches_uninterrupted_sequence(self):
         uninterrupted = ParamIlsSearchStrategy(parameter_space(), seed=5)
@@ -216,6 +348,31 @@ class ParamIlsSearchStrategyTest(unittest.TestCase):
 
         self.assertEqual(len(checkpoint["pendingProposals"]), 1)
         self.assertEqual(actual, expected)
+
+    def test_mismatched_result_preserves_pending_for_corrected_retry(self):
+        strategy = ParamIlsSearchStrategy(parameter_space(), seed=7)
+        request = strategy.ask()
+        mismatched = replace(trial_result(request), candidate_id="mismatched-candidate")
+
+        with self.assertRaisesRegex(SearchError, "no matching pending"):
+            strategy.tell(mismatched)
+
+        self.assertEqual(len(strategy.snapshot()["pendingProposals"]), 1)
+        tell_result(strategy, request, cost=1.0)
+        self.assertEqual(strategy.snapshot()["pendingProposals"], [])
+
+    def test_invalid_penalty_preserves_pending_for_corrected_retry(self):
+        strategy = ParamIlsSearchStrategy(parameter_space(), seed=7)
+        request = strategy.ask()
+        failed = trial_result(request, status="TIMEOUT")
+
+        with self.assertRaisesRegex(SearchError, "failure cost"):
+            strategy.tell(failed, penalty=0.0)
+
+        self.assertEqual(len(strategy.snapshot()["pendingProposals"]), 1)
+        strategy.tell(failed, penalty=7.0)
+        self.assertEqual(strategy.snapshot()["bestCost"], 7.0)
+        self.assertEqual(strategy.snapshot()["pendingProposals"], [])
 
     def test_reject_removes_pending_proposal(self):
         strategy = ParamIlsSearchStrategy(parameter_space(), seed=7)

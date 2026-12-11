@@ -172,7 +172,7 @@ State stores the complete archive, observation counter, pending proposals, and d
 - Contract tests pin every new algorithm JSON variant, schema version, and JVM serialization branch.
 - Existing RS/ES/SMAC tests remain green.
 - `make check` covers Python hygiene, compile, unit tests, and JSON syntax.
-- `./gradlew test` in `ksmt-ml-tuner` covers JVM worker contracts and lifecycle.
+- `../ksmt/gradlew -p . -PuseLocalKsmt=true test` with JDK 17 in `ksmt-ml-tuner` covers JVM worker contracts and lifecycle.
 - The existing real worker smoke is extended to run all seven algorithms with the same eight-trial budget and fresh-TSA application checks.
 - A future performance experiment uses frozen grouped workloads, equal wall-clock budgets, multiple configurator seeds, default/best-fixed/oracle baselines, and sealed confirmation. This implementation does not presuppose its outcome.
 

@@ -3,8 +3,8 @@
 ## Ownership
 
 `ksmt-ml-tuner` owns the public JVM search API and the canonical
-`cvc5-search-worker-v0` message schema. `ksmt-ml` may provide a Python worker
-that conforms to that protocol. TSA or another application implements the JVM
+`cvc5-search-worker-v0` message schema. `ksmt-ml` provides a Python worker
+for fresh serial sessions. TSA or another application implements the JVM
 trial evaluator and owns the workload, correctness oracle, and produced
 artifacts.
 
@@ -25,7 +25,7 @@ the budget, or treat local files as host-approved artifacts.
 
 ## Algorithms
 
-The first worker is expected to expose the tuner-owned identifiers
+The worker exposes the tuner-owned identifiers
 `random-search-v0`, `evolution-search-v0`, and `smac3-v0`. Algorithm-specific
 configuration arrives in the `INITIALIZE` payload; adding a new algorithm or
 changing configuration meaning requires a protocol-compatible extension or a
@@ -44,6 +44,9 @@ algorithm configuration.
 
 ## Current state
 
-This branch defines provider responsibilities only. Experimental RS, ES, and
-SMAC code is preserved on `dev/litvinovmitch11/demo` and is not a production
-worker or a compatibility promise.
+Run the source-tree worker with `python -m ksmt_ml.worker <session-id>`.
+The initial host and worker support one whole-workload instance, one
+repetition, and a finite trial limit. The [TSA smoke](../README.md#cross-repository-smoke)
+runs all three algorithms against real profiles and verifies application in a
+fresh JVM. Packaging a standalone worker and supporting checkpoint/resume
+remain future work.

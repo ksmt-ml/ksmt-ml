@@ -577,6 +577,20 @@ def run_smoke(arguments: argparse.Namespace) -> dict[str, Any]:
     return report
 
 
+def tsa_live_parameter_space(space: Mapping[str, Any]) -> dict[str, Any]:
+    """Derive a separate space for TSA analysis, which reads function models."""
+    validate_parameter_space(space)
+    options = dict(space["options"])
+    options.pop("assign-function-values", None)
+    live_space = {
+        **space,
+        "parameterSpaceId": f"{space['parameterSpaceId']}-tsa-live-v0",
+        "options": options,
+    }
+    validate_parameter_space(live_space)
+    return live_space
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -585,6 +599,10 @@ def _build_parser() -> argparse.ArgumentParser:
     build.add_argument("--review", type=Path, required=True)
     build.add_argument("--inventory-output", type=Path, required=True)
     build.add_argument("--parameter-space-output", type=Path, required=True)
+
+    live = commands.add_parser("tsa-live", help="derive a parameter space for fresh TSA analysis")
+    live.add_argument("--parameter-space", type=Path, required=True)
+    live.add_argument("--output", type=Path, required=True)
 
     smoke = commands.add_parser("smoke", help="run singleton and random candidates on real cvc5")
     smoke.add_argument("--parameter-space", type=Path, required=True)
@@ -616,6 +634,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"active regular-bv options={len(parameter_space['options'])}",
                 flush=True,
             )
+        elif arguments.command == "tsa-live":
+            write_json(arguments.output, tsa_live_parameter_space(load_json(arguments.parameter_space)))
         else:
             report = run_smoke(arguments)
             print(

@@ -325,7 +325,7 @@ class SmacAskTellStrategy:
         self._pending[request_id] = _PendingTrial(request, info)
         return request
 
-    def tell(self, result: TrialResult) -> SmacTrialFeedback:
+    def tell(self, result: TrialResult, *, timeout_cost: float | None = None) -> SmacTrialFeedback:
         _validate_trial_result(result)
         pending = self._pending.get(result.request_id)
         if pending is None:
@@ -333,7 +333,7 @@ class SmacAskTellStrategy:
                 f"SMAC result has no matching pending request: {result.request_id}"
             )
         _validate_result_matches_request(result, pending.request)
-        feedback = trial_result_to_smac_feedback(result, crash_cost=self._crash_cost)
+        feedback = trial_result_to_smac_feedback(result, crash_cost=self._crash_cost, timeout_cost=timeout_cost)
         status = getattr(self._status_type, feedback.status, None)
         if status is None:
             raise SmacAdapterError(
@@ -354,6 +354,7 @@ def trial_result_to_smac_feedback(
     result: TrialResult,
     *,
     crash_cost: float = DEFAULT_SMAC_FAILURE_COST,
+    timeout_cost: float | None = None,
 ) -> SmacTrialFeedback:
     """Map strict evaluator outcomes to finite SMAC costs and typed status."""
 
@@ -364,7 +365,9 @@ def trial_result_to_smac_feedback(
         cost = float(result.cost)
         status = "SUCCESS"
     elif result.status in SMAC_TIMEOUT_RESULTS:
-        cost = float(crash_cost)
+        if timeout_cost is not None:
+            _validate_crash_cost(timeout_cost)
+        cost = float(crash_cost if timeout_cost is None else timeout_cost)
         status = "TIMEOUT"
     else:
         cost = float(crash_cost)

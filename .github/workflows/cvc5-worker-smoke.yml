@@ -1,0 +1,76 @@
+name: cvc5 worker smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cvc5-worker-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: TSA with Random Search, ES and SMAC
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out ksmt-ml
+        uses: actions/checkout@v4
+        with:
+          path: ksmt-ml
+          persist-credentials: false
+      - name: Check out KSMT
+        uses: actions/checkout@v4
+        with:
+          repository: ksmt-ml/ksmt
+          ref: 7a245ee0cb3c92134641115b966397276a06bb1f
+          path: ksmt
+          persist-credentials: false
+          token: ${{ secrets.KSMT_SMOKE_READ_TOKEN || github.token }}
+      - name: Check out the tuner
+        uses: actions/checkout@v4
+        with:
+          repository: ksmt-ml/ksmt-ml-tuner
+          ref: e486ebde313717a53b2cd4ffefe079ebca97b8a3
+          path: ksmt-ml-tuner
+          persist-credentials: false
+          token: ${{ secrets.KSMT_SMOKE_READ_TOKEN || github.token }}
+      - name: Check out TSA
+        uses: actions/checkout@v4
+        with:
+          repository: ksmt-ml/tsa
+          ref: 141525084652429fecf0ea613f4f14bd682aa6b1
+          path: tsa
+          persist-credentials: false
+          token: ${{ secrets.KSMT_SMOKE_READ_TOKEN || github.token }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install worker dependencies
+        run: make -C ksmt-ml search-env
+      - name: Check host validation and fallback
+        run: ./ksmt/gradlew --console=plain -p ksmt-ml-tuner -PuseLocalKsmt=true test
+      - name: Run real TSA smoke
+        run: ./ksmt-ml/scripts/smoke-tuning-worker.sh "$RUNNER_TEMP/cvc5-worker-smoke"
+      - name: Save smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cvc5-worker-smoke
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/cvc5-worker-smoke/revisions.txt
+            ${{ runner.temp }}/cvc5-worker-smoke/smoke.log
+            ${{ runner.temp }}/cvc5-worker-smoke/tsa-live-space.json
+            ${{ runner.temp }}/cvc5-worker-smoke/worker/*-configuration.json

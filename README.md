@@ -12,7 +12,9 @@ Two provider artifacts are planned:
 
 This repository owns provider schemas, handoff documentation, and the
 experimental evaluator, search, persistence, and campaign implementations.
-The ONNX bundle and deployable search worker are still planned.
+The source-tree worker runs with `python -m ksmt_ml.worker <session-id>` and
+uses the search environment from `make search-env`. Standalone distribution
+and ONNX bundle packaging are planned.
 
 ## System boundary
 
@@ -24,7 +26,7 @@ The ONNX bundle and deployable search worker are still planned.
 
     ksmt-ml-tuner
         production JVM API, validation, lifecycle, fallback, telemetry
-        planned ONNX adapter and external-worker host implementations
+        external-worker host and planned ONNX adapter
 
     ksmt-ml
         ONNX bundle producer
@@ -34,6 +36,30 @@ The ONNX bundle and deployable search worker are still planned.
 The application applies an accepted configuration only while constructing a
 fresh cvc5 solver, before its first assertion. Active solvers are never
 reconfigured.
+
+## Cross-repository smoke
+
+Place the KSMT, tuner and TSA checkouts next to this checkout as
+`ksmt`, `ksmt-ml-tuner` and `tsa`. Use JDK 17. The
+[smoke workflow](.github/workflows/cvc5-worker-smoke.yml) pins the companion
+checkouts by commit. For private companion repos, configure
+`KSMT_SMOKE_READ_TOKEN` with read access to their contents.
+
+```bash
+make search-env
+./scripts/smoke-tuning-worker.sh /tmp/cvc5-worker-smoke
+```
+
+Choose a new output directory for each run. The runner captures a real TSA
+BoC workload, replays the targeted profiles, evaluates eight trials per
+algorithm and checks that each accepted configuration was applied in a
+separate fresh TSA JVM. The output includes the tested revisions, budgets,
+input checksums, solver configurations and smoke log. Run the tuner's JVM
+tests for worker startup, validation, wrong answers, timeouts and fallback.
+The smoke is an integration check with one workload and one seed.
+
+See the [experiment archive index](docs/experiments/README.md) for historical
+datasets and results.
 
 ## ONNX provider
 
@@ -65,14 +91,19 @@ application:
     application evaluator -> TELL observation
     search worker -> next proposal or RESULT
 
-The canonical cvc5-search-worker-v0 protocol is owned by ksmt-ml-tuner. This
-repository will package a worker implementing that protocol. The worker owns
-only algorithm state and proposal selection. The tuner host remains
+The canonical cvc5-search-worker-v0 protocol is owned by ksmt-ml-tuner. The
+worker owns algorithm state and proposal selection. The tuner host remains
 authoritative for budgets, cancellation, process isolation, correctness,
 artifacts, validation, and fallback.
 
-The worker may reuse the experimental RS, ES, and SMAC implementations after
-they are separated from TSA execution and pass protocol conformance checks.
+The worker reuses the RS, ES, and SMAC strategies and receives observations
+from the host. It serves fresh serial sessions with one whole-workload
+instance, one repetition and a finite trial limit.
+
+For runs whose result will be applied to a fresh TSA analysis, derive the
+live parameter space with `python -m ksmt_ml.parameter_space tsa-live`.
+It preserves the replay space and removes `assign-function-values` from
+the new space so TSA can read function values during model evaluation.
 
 ## Stable and experimental surfaces
 
@@ -98,7 +129,7 @@ Not production interfaces:
 | KSMT profiling API | profile contract and recording implementation |
 | tuner inference/search API | JVM inference pipeline with smoke stubs, search contracts |
 | TSA launch/evaluator API | opt-in cvc5 capture and replay |
-| RS / ES / SMAC | experimental search implementations; worker packaging pending |
+| RS / ES / SMAC | source-tree JSON Lines worker; standalone packaging pending |
 | ONNX model and bundle | not implemented |
 | historical replay smoke | complete; no strategy passed the holdout gain gate |
 | multi-seed campaign and ablation | complete; no general gain, one finalist rejected for wrong answers |

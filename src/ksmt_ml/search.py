@@ -473,12 +473,14 @@ class EvolutionSearchStrategy:
         self._pending[request_id] = candidate
         return request
 
-    def tell(self, result: TrialResult) -> None:
+    def tell(self, result: TrialResult, *, penalty: float | None = None) -> None:
         _validate_trial_result(result)
         candidate = self._pending.pop(result.request_id, None)
         if candidate is None or candidate["candidateId"] != result.candidate_id:
             raise SearchError("evolution result has no matching pending proposal")
-        cost = float(result.cost) if result.eligible else self._failure_cost
+        if penalty is not None and (not math.isfinite(penalty) or penalty <= 0):
+            raise SearchError("trial penalty must be positive and finite")
+        cost = float(result.cost) if result.eligible else (self._failure_cost if penalty is None else penalty)
         self._generation_observations.append(
             {
                 "candidate": candidate,

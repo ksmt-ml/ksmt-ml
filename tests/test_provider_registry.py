@@ -1,0 +1,169 @@
+import json
+import math
+import tempfile
+import unittest
+from pathlib import Path
+
+from ksmt_ml.evaluator import sha256_json
+from ksmt_ml.provider_registry import (
+    construct_offline_strategy,
+    make_strategy_contract,
+    validate_strategy_checkpoint,
+)
+from ksmt_ml.search import (
+    EvolutionSearchStrategy,
+    FileSearchStore,
+    RandomSearchStrategy,
+    SearchError,
+    _build_parser,
+)
+from tests.test_search import experiment_contract, parameter_space
+
+
+def search_arguments(strategy="random"):
+    argv = [
+        "run",
+        "--run-dir",
+        "run",
+        "--parameter-space",
+        "space.json",
+        "--baseline",
+        "baseline.json",
+        "--baseline-manifest",
+        "baseline-manifest.json",
+        "--tsa-cli-jar",
+        "tsa.jar",
+        "--max-evaluations",
+        "1",
+        "--strategy",
+        strategy,
+    ]
+    return _build_parser().parse_args(argv)
+
+
+class ProviderRegistryTest(unittest.TestCase):
+    def test_random_contract_preserves_existing_fields_and_defaults(self):
+        arguments = search_arguments()
+
+        contract = make_strategy_contract(arguments, math.exp(arguments.reward_clip) * 10.0)
+
+        self.assertEqual(
+            contract,
+            {
+                "name": "random-search-v0",
+                "seed": 0,
+                "samplingPolicy": "independent-default-mutation-v0",
+                "mutationProbability": 0.05,
+            },
+        )
+
+    def test_evolution_contract_preserves_existing_fields_and_defaults(self):
+        arguments = search_arguments("evolution")
+
+        contract = make_strategy_contract(arguments, math.exp(arguments.reward_clip) * 10.0)
+
+        self.assertEqual(
+            contract,
+            {
+                "name": "evolution-search-v0",
+                "seed": 0,
+                "samplingPolicy": "domain-aware-elitist-mutation-v0",
+                "populationSize": 8,
+                "eliteFraction": 0.25,
+                "initialMutationProbability": 0.05,
+                "mutationProbability": 0.10,
+                "failureCost": math.exp(5.0) * 10.0,
+            },
+        )
+
+    def test_registry_constructs_existing_strategy_classes_and_sequences(self):
+        random_contract = make_strategy_contract(search_arguments(), math.exp(5.0) * 10.0)
+        evolution_arguments = search_arguments("evolution")
+        evolution_contract = make_strategy_contract(
+            evolution_arguments, math.exp(5.0) * 10.0
+        )
+
+        random_strategy = construct_offline_strategy(
+            random_contract, parameter_space(), instance_id="whole-workload-v0"
+        )
+        evolution_strategy = construct_offline_strategy(
+            evolution_contract, parameter_space(), instance_id="whole-workload-v0"
+        )
+
+        self.assertIsInstance(random_strategy, RandomSearchStrategy)
+        self.assertIsInstance(evolution_strategy, EvolutionSearchStrategy)
+        self.assertEqual(
+            random_strategy.ask().candidate,
+            RandomSearchStrategy(parameter_space(), seed=0).ask().candidate,
+        )
+        self.assertEqual(
+            evolution_strategy.ask().candidate,
+            EvolutionSearchStrategy(parameter_space(), seed=0).ask().candidate,
+        )
+
+    def test_checkpoint_validation_accepts_existing_strategies(self):
+        validate_strategy_checkpoint(RandomSearchStrategy(parameter_space(), seed=0).snapshot())
+        validate_strategy_checkpoint(
+            EvolutionSearchStrategy(parameter_space(), seed=0).snapshot()
+        )
+
+        with self.assertRaisesRegex(SearchError, "unsupported strategy"):
+            validate_strategy_checkpoint({"strategy": "unknown-v0"})
+
+    def test_synthetic_v0_store_resumes_original_candidate_sequence(self):
+        space = parameter_space()
+        uninterrupted = RandomSearchStrategy(space, seed=17, mutation_probability=0.5)
+        expected = [uninterrupted.ask().candidate for _ in range(3)]
+        interrupted = RandomSearchStrategy(space, seed=17, mutation_probability=0.5)
+        interrupted.ask()
+        checkpoint = interrupted.snapshot()
+        experiment = experiment_contract(seed=17)
+        experiment["strategy"]["mutationProbability"] = 0.5
+
+        with tempfile.TemporaryDirectory() as temporary:
+            run_directory = Path(temporary) / "run"
+            run_directory.mkdir()
+            manifest = {
+                "schemaVersion": "cvc5-search-manifest-v0",
+                "runId": "cvc5-search-v0-synthetic",
+                "createdAtEpochMillis": 1,
+                "experimentSha256": sha256_json(experiment),
+                "experiment": experiment,
+            }
+            state = {
+                "schemaVersion": "cvc5-search-state-v0",
+                "runId": manifest["runId"],
+                "status": "INTERRUPTED",
+                "activeWallTimeNanos": 0,
+                "actualEvaluationCount": 0,
+                "completedTrialCount": 0,
+                "cacheHitCount": 0,
+                "duplicateCount": 0,
+                "seenCandidateIds": [],
+                "pendingTrial": None,
+                "incumbent": None,
+                "stopReason": "SIGINT",
+                "strategyState": checkpoint,
+                "updatedAtEpochMillis": 1,
+            }
+            (run_directory / "manifest.json").write_text(json.dumps(manifest))
+            (run_directory / "state.json").write_text(json.dumps(state))
+
+            reopened_manifest, reopened_state, created = FileSearchStore(
+                run_directory
+            ).open_or_create(experiment)
+            resumed = construct_offline_strategy(
+                reopened_manifest["experiment"]["strategy"],
+                space,
+                instance_id="whole-workload-v0",
+            )
+            resumed.restore(reopened_state["strategyState"])
+
+            self.assertFalse(created)
+            self.assertEqual(reopened_manifest["schemaVersion"], "cvc5-search-manifest-v0")
+            self.assertEqual(reopened_state["schemaVersion"], "cvc5-search-state-v0")
+            self.assertEqual(resumed.ask().candidate, expected[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

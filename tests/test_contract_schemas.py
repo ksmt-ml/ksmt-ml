@@ -1,3 +1,4 @@
+import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -40,6 +41,42 @@ class ContractSchemaTest(unittest.TestCase):
             schema["$defs"]["constraint"]["properties"]["kind"]["const"],
             "forbid",
         )
+
+    def test_offline_search_contracts_have_v0_and_v1_schemas(self) -> None:
+        expected = {
+            "cvc5-search-manifest-v0.schema.json": "cvc5-search-manifest-v0",
+            "cvc5-search-state-v0.schema.json": "cvc5-search-state-v0",
+            "cvc5-search-manifest-v1.schema.json": "cvc5-search-manifest-v1",
+            "cvc5-search-state-v1.schema.json": "cvc5-search-state-v1",
+        }
+
+        for name, version in expected.items():
+            with self.subTest(name=name):
+                schema = self.load_schema(name)
+                self.assertEqual(schema["$id"], f"https://ksmt.io/schemas/{name}")
+                self.assertEqual(schema["properties"]["schemaVersion"]["const"], version)
+
+    def test_offline_search_v1_schemas_only_change_document_version(self) -> None:
+        for kind in ("manifest", "state"):
+            with self.subTest(kind=kind):
+                v0 = self.load_schema(f"cvc5-search-{kind}-v0.schema.json")
+                v1 = self.load_schema(f"cvc5-search-{kind}-v1.schema.json")
+                v0["$id"] = v0["$id"].replace("-v0.schema.json", "-v1.schema.json")
+                v0["properties"]["schemaVersion"]["const"] = v0["properties"][
+                    "schemaVersion"
+                ]["const"].replace("-v0", "-v1")
+                self.assertEqual(v1, v0)
+
+    def test_offline_search_v0_schema_fixtures_are_unchanged(self) -> None:
+        expected = {
+            "cvc5-search-manifest-v0.schema.json": "95bc665ce3bced16399e3c2b441e3d6974c19b0918599d76b7bd75e267632f1e",
+            "cvc5-search-state-v0.schema.json": "17cbe369fbb3d334af266d519f0f5248a7a2189240fba51f6a0668673c7f9eac",
+        }
+
+        for name, digest in expected.items():
+            with self.subTest(name=name):
+                content = (ROOT / "schemas" / name).read_bytes()
+                self.assertEqual(hashlib.sha256(content).hexdigest(), digest)
 
     def test_smac_persistence_contracts_remain_v0(self) -> None:
         expected = {

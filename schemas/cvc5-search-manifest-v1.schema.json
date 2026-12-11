@@ -69,6 +69,23 @@
                 "restartProbability": { "type": "number", "minimum": 0, "maximum": 1 },
                 "failureCost": { "type": "number", "exclusiveMinimum": 0 }
               }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name", "seed", "samplingPolicy", "initialTrials",
+                "gamma", "candidateSamples", "failureCost"
+              ],
+              "properties": {
+                "name": { "const": "tpe-v0" },
+                "seed": { "type": "integer" },
+                "samplingPolicy": { "const": "conditional-factorized-tpe-v0" },
+                "initialTrials": { "type": "integer", "minimum": 1 },
+                "gamma": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                "candidateSamples": { "type": "integer", "minimum": 1 },
+                "failureCost": { "type": "number", "exclusiveMinimum": 0 }
+              }
             }
           ]
         },

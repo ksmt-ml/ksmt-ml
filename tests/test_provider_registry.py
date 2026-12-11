@@ -11,6 +11,7 @@ from ksmt_ml.provider_registry import (
     make_strategy_contract,
     validate_strategy_checkpoint,
 )
+from ksmt_ml.tpe_search import TpeSearchStrategy
 from ksmt_ml.search import (
     EvolutionSearchStrategy,
     FileSearchStore,
@@ -49,6 +50,15 @@ def paramils_arguments():
     arguments.neighborhood_samples = 32
     arguments.perturbation_size = 2
     arguments.restart_probability = 0.01
+    return arguments
+
+
+def tpe_arguments():
+    arguments = search_arguments()
+    arguments.strategy = "tpe"
+    arguments.initial_trials = 8
+    arguments.gamma = 0.25
+    arguments.candidate_samples = 64
     return arguments
 
 
@@ -159,6 +169,36 @@ class ProviderRegistryTest(unittest.TestCase):
 
         self.assertEqual(state["phaseKind"], "local")
         self.assertEqual(state["observationCount"], 2)
+
+    def test_tpe_contract_preserves_fields_and_defaults(self):
+        contract = make_strategy_contract(tpe_arguments(), math.exp(5.0) * 10.0)
+
+        self.assertEqual(
+            contract,
+            {
+                "name": "tpe-v0",
+                "seed": 0,
+                "samplingPolicy": "conditional-factorized-tpe-v0",
+                "initialTrials": 8,
+                "gamma": 0.25,
+                "candidateSamples": 64,
+                "failureCost": math.exp(5.0) * 10.0,
+            },
+        )
+
+    def test_registry_constructs_and_validates_tpe(self):
+        contract = make_strategy_contract(tpe_arguments(), math.exp(5.0) * 10.0)
+
+        strategy = construct_offline_strategy(
+            contract, parameter_space(), instance_id="whole-workload-v0"
+        )
+        validate_strategy_checkpoint(strategy.snapshot())
+
+        self.assertIsInstance(strategy, TpeSearchStrategy)
+        self.assertEqual(
+            strategy.ask().candidate,
+            TpeSearchStrategy(parameter_space(), seed=0).ask().candidate,
+        )
 
     def test_registry_constructs_existing_strategy_classes_and_sequences(self):
         random_contract = make_strategy_contract(search_arguments(), math.exp(5.0) * 10.0)

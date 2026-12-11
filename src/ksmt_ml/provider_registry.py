@@ -21,6 +21,12 @@ from ksmt_ml.search import (
     _validate_mutation_probability,
     _validate_random_strategy_state,
 )
+from ksmt_ml.tpe_search import (
+    TPE_SAMPLING_POLICY,
+    TpeSearchStrategy,
+    _validate_tpe_parameters,
+    _validate_tpe_strategy_state,
+)
 
 
 def make_strategy_contract(
@@ -52,6 +58,16 @@ def make_strategy_contract(
             "neighborhoodSamples": arguments.neighborhood_samples,
             "perturbationSize": arguments.perturbation_size,
             "restartProbability": arguments.restart_probability,
+            "failureCost": failure_cost,
+        }
+    if arguments.strategy == "tpe":
+        return {
+            "name": "tpe-v0",
+            "seed": arguments.seed,
+            "samplingPolicy": TPE_SAMPLING_POLICY,
+            "initialTrials": arguments.initial_trials,
+            "gamma": arguments.gamma,
+            "candidateSamples": arguments.candidate_samples,
             "failureCost": failure_cost,
         }
     raise SearchError(f"unsupported offline strategy: {arguments.strategy}")
@@ -98,6 +114,16 @@ def construct_offline_strategy(
             neighborhood_samples=contract["neighborhoodSamples"],
             perturbation_size=contract["perturbationSize"],
             restart_probability=contract["restartProbability"],
+            failure_cost=contract["failureCost"],
+            **coordinates,
+        )
+    if contract["name"] == "tpe-v0":
+        return TpeSearchStrategy(
+            parameter_space,
+            contract["seed"],
+            initial_trials=contract["initialTrials"],
+            gamma=contract["gamma"],
+            candidate_samples=contract["candidateSamples"],
             failure_cost=contract["failureCost"],
             **coordinates,
         )
@@ -173,6 +199,30 @@ def validate_strategy_contract(contract: Mapping[str, Any]) -> None:
             contract.get("failureCost"),
         )
         return
+    if contract.get("name") == "tpe-v0":
+        if set(contract) != {
+            "name",
+            "seed",
+            "samplingPolicy",
+            "initialTrials",
+            "gamma",
+            "candidateSamples",
+            "failureCost",
+        }:
+            raise SearchError("TPE experiment has invalid strategy")
+        if (
+            contract.get("samplingPolicy") != TPE_SAMPLING_POLICY
+            or isinstance(contract.get("seed"), bool)
+            or not isinstance(contract.get("seed"), int)
+        ):
+            raise SearchError("search experiment has unsupported TPE strategy")
+        _validate_tpe_parameters(
+            contract.get("initialTrials"),
+            contract.get("gamma"),
+            contract.get("candidateSamples"),
+            contract.get("failureCost"),
+        )
+        return
     raise SearchError("search experiment has unsupported strategy")
 
 
@@ -185,5 +235,8 @@ def validate_strategy_checkpoint(state: Mapping[str, Any]) -> None:
         return
     if isinstance(state, dict) and state.get("strategy") == "paramils-v0":
         _validate_paramils_strategy_state(state)
+        return
+    if isinstance(state, dict) and state.get("strategy") == "tpe-v0":
+        _validate_tpe_strategy_state(state)
         return
     raise SearchError("strategy state has unsupported strategy")

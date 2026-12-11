@@ -56,7 +56,7 @@ class ContractSchemaTest(unittest.TestCase):
                 self.assertEqual(schema["$id"], f"https://ksmt.io/schemas/{name}")
                 self.assertEqual(schema["properties"]["schemaVersion"]["const"], version)
 
-    def test_offline_search_v1_manifest_only_adds_paramils(self) -> None:
+    def test_offline_search_v1_manifest_adds_paramils_and_tpe(self) -> None:
         v0 = self.load_schema("cvc5-search-manifest-v0.schema.json")
         v1 = self.load_schema("cvc5-search-manifest-v1.schema.json")
         v0["$id"] = v0["$id"].replace("-v0.schema.json", "-v1.schema.json")
@@ -69,7 +69,7 @@ class ContractSchemaTest(unittest.TestCase):
         ]
 
         self.assertEqual(v1_variants[:2], v0_variants)
-        self.assertEqual(len(v1_variants), 3)
+        self.assertEqual(len(v1_variants), 4)
         paramils = v1_variants[2]
         self.assertEqual(paramils["properties"]["name"]["const"], "paramils-v0")
         self.assertEqual(
@@ -88,9 +88,27 @@ class ContractSchemaTest(unittest.TestCase):
                 "failureCost",
             ],
         )
+        tpe = v1_variants[3]
+        self.assertEqual(tpe["properties"]["name"]["const"], "tpe-v0")
+        self.assertEqual(
+            tpe["properties"]["samplingPolicy"]["const"],
+            "conditional-factorized-tpe-v0",
+        )
+        self.assertEqual(
+            tpe["required"],
+            [
+                "name",
+                "seed",
+                "samplingPolicy",
+                "initialTrials",
+                "gamma",
+                "candidateSamples",
+                "failureCost",
+            ],
+        )
         self.assertEqual(v1, v0)
 
-    def test_offline_search_v1_state_only_adds_paramils(self) -> None:
+    def test_offline_search_v1_state_adds_paramils_and_tpe(self) -> None:
         v0 = self.load_schema("cvc5-search-state-v0.schema.json")
         v1 = self.load_schema("cvc5-search-state-v1.schema.json")
         v0["$id"] = v0["$id"].replace("-v0.schema.json", "-v1.schema.json")
@@ -98,14 +116,25 @@ class ContractSchemaTest(unittest.TestCase):
         v0_variants = v0["properties"].pop("strategyState")["oneOf"]
         v1_variants = v1["properties"].pop("strategyState")["oneOf"]
         paramils = v1["$defs"].pop("paramilsStrategyState")
+        tpe = v1["$defs"].pop("tpeStrategyState")
 
         self.assertEqual(v1_variants[:2], v0_variants[:2])
         self.assertEqual(v1_variants[2], {"$ref": "#/$defs/paramilsStrategyState"})
-        self.assertEqual(v1_variants[3], v0_variants[2])
+        self.assertEqual(v1_variants[3], {"$ref": "#/$defs/tpeStrategyState"})
+        self.assertEqual(v1_variants[4], v0_variants[2])
         self.assertEqual(paramils["properties"]["schemaVersion"]["const"], "cvc5-paramils-state-v0")
         pending = paramils["properties"]["pendingProposals"]["items"]
         self.assertEqual(
             pending["required"], ["requestId", "proposalIndex", "candidate", "phaseKind"]
+        )
+        self.assertEqual(tpe["properties"]["schemaVersion"]["const"], "cvc5-tpe-state-v0")
+        self.assertEqual(
+            tpe["properties"]["pendingProposals"]["items"]["required"],
+            ["requestId", "proposalIndex", "candidate"],
+        )
+        self.assertEqual(
+            tpe["properties"]["observations"]["items"]["required"],
+            ["candidate", "cost", "status", "correctness"],
         )
         self.assertEqual(v1, v0)
 

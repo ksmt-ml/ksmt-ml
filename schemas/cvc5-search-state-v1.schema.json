@@ -46,6 +46,7 @@
         { "$ref": "#/$defs/randomStrategyState" },
         { "$ref": "#/$defs/evolutionStrategyState" },
         { "$ref": "#/$defs/paramilsStrategyState" },
+        { "$ref": "#/$defs/tpeStrategyState" },
         { "type": "null" }
       ]
     },
@@ -176,6 +177,61 @@
               "proposalIndex": { "type": "integer", "minimum": 0 },
               "candidate": { "$ref": "#/$defs/candidate" },
               "phaseKind": { "enum": ["initial", "local", "perturbation", "restart"] }
+            }
+          }
+        }
+      }
+    },
+    "tpeStrategyState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion", "strategy", "seed", "samplingPolicy",
+        "initialTrials", "gamma", "candidateSamples", "failureCost",
+        "parameterSpaceSha256", "instanceId", "evaluationSeed", "repetition",
+        "budget", "nextProposalIndex", "observationCount", "observations",
+        "pendingProposals"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "cvc5-tpe-state-v0" },
+        "strategy": { "const": "tpe-v0" },
+        "seed": { "type": "integer" },
+        "samplingPolicy": { "const": "conditional-factorized-tpe-v0" },
+        "initialTrials": { "type": "integer", "minimum": 1 },
+        "gamma": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "candidateSamples": { "type": "integer", "minimum": 1 },
+        "failureCost": { "type": "number", "exclusiveMinimum": 0 },
+        "parameterSpaceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "instanceId": { "type": "string", "minLength": 1 },
+        "evaluationSeed": { "type": "integer" },
+        "repetition": { "type": "integer", "minimum": 0 },
+        "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "nextProposalIndex": { "type": "integer", "minimum": 0 },
+        "observationCount": { "type": "integer", "minimum": 0 },
+        "observations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["candidate", "cost", "status", "correctness"],
+            "properties": {
+              "candidate": { "$ref": "#/$defs/candidate" },
+              "cost": { "type": "number", "minimum": 0 },
+              "status": { "type": "string", "minLength": 1 },
+              "correctness": { "enum": ["CORRECT", "INCORRECT", "NOT_ESTABLISHED"] }
+            }
+          }
+        },
+        "pendingProposals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["requestId", "proposalIndex", "candidate"],
+            "properties": {
+              "requestId": { "type": "string", "minLength": 1 },
+              "proposalIndex": { "type": "integer", "minimum": 0 },
+              "candidate": { "$ref": "#/$defs/candidate" }
             }
           }
         }

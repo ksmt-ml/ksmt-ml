@@ -40,10 +40,14 @@ reconfigured.
 ## Cross-repository smoke
 
 Place the KSMT, tuner and TSA checkouts next to this checkout as
-`ksmt`, `ksmt-ml-tuner` and `tsa`. Use JDK 17. The
-[smoke workflow](.github/workflows/cvc5-worker-smoke.yml) pins the companion
-checkouts by commit. For private companion repos, configure
-`KSMT_SMOKE_READ_TOKEN` with read access to their contents.
+`ksmt`, `ksmt-ml-tuner` and `tsa`. Use JDK 17 and Python 3.12. To reproduce
+the tested setup, check out these companion commits before running the smoke.
+
+| Checkout | Commit |
+| --- | --- |
+| `ksmt` | `7c89dc32cf78b8b2c84fc1f0ee6adbd13f6b98bb` |
+| `ksmt-ml-tuner` | `e6f4d80a2eb4ee5c7324ce579c36a4955966910d` |
+| `tsa` | `c37c1c0b089caa999d23287fa37975b53206d84f` |
 
 ```bash
 make search-env
@@ -56,7 +60,8 @@ algorithm and checks that each accepted configuration was applied in a
 separate fresh TSA JVM. The output includes the tested revisions, budgets,
 input checksums, solver configurations and smoke log. Run the tuner's JVM
 tests for worker startup, validation, wrong answers, timeouts and fallback.
-The smoke is an integration check with one workload and one seed.
+The smoke runs locally on one workload and one seed. Repository CI runs
+`make check`.
 
 See the [experiment archive index](docs/experiments/README.md) for historical
 datasets and results.

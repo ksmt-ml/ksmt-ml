@@ -42,5 +42,5 @@ SHA-256 исходных упаковок. Подготовленные для �
 
 | Набор | Где лежат команды и результаты |
 |---|---|
-| Сквозной smoke KSMT, tuner, TSA и ksmt-ml | [Workflow с закреплёнными ревизиями](../../.github/workflows/cvc5-worker-smoke.yml) и [команда запуска](../../scripts/smoke-tuning-worker.sh). CI сохраняет лог, ревизии, хеши входов и три принятых патча в артефакт `cvc5-worker-smoke`. |
+| Сквозной smoke KSMT, tuner, TSA и ksmt-ml | [Инструкция локального запуска и проверенные ревизии](../../README.md#cross-repository-smoke). Скрипт сохраняет лог, ревизии, хеши входов и три принятых патча в каталоге прогона. |
 | Пилоты от 4 декабря | Локальный каталог проекта `4DEC_NEW_EXPERIMENTS`. Сводки в `pilot-v0`–`pilot-v3`, `selector-v0`, `selector-v1` и `fresh-tsa-v0/RESULTS.md`. Источники и прогоны ожидают отдельной упаковки. |

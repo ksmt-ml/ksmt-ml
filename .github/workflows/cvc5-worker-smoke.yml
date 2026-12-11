@@ -38,7 +38,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ksmt-ml/ksmt-ml-tuner
-          ref: e486ebde313717a53b2cd4ffefe079ebca97b8a3
+          ref: f1ccafaf23d67f29fd93432beefa9be3f16bbfbc
           path: ksmt-ml-tuner
           persist-credentials: false
           token: ${{ secrets.KSMT_SMOKE_READ_TOKEN || github.token }}
@@ -46,7 +46,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ksmt-ml/tsa
-          ref: 141525084652429fecf0ea613f4f14bd682aa6b1
+          ref: 477c6051608d31f18411a63d56f5a294c085acc9
           path: tsa
           persist-credentials: false
           token: ${{ secrets.KSMT_SMOKE_READ_TOKEN || github.token }}
@@ -59,8 +59,8 @@ jobs:
           python-version: '3.12'
       - name: Install worker dependencies
         run: make -C ksmt-ml search-env
-      - name: Check host validation and fallback
-        run: ./ksmt/gradlew --console=plain -p ksmt-ml-tuner -PuseLocalKsmt=true test
+      - name: Check host code, validation and fallback
+        run: ./ksmt/gradlew --console=plain -p ksmt-ml-tuner -PuseLocalKsmt=true check
       - name: Run real TSA smoke
         run: ./ksmt-ml/scripts/smoke-tuning-worker.sh "$RUNNER_TEMP/cvc5-worker-smoke"
       - name: Save smoke evidence

@@ -3,6 +3,12 @@ from __future__ import annotations
 import argparse
 from typing import Any, Mapping
 
+from ksmt_ml.paramils_search import (
+    PARAMILS_SAMPLING_POLICY,
+    ParamIlsSearchStrategy,
+    _validate_paramils_parameters,
+    _validate_paramils_strategy_state,
+)
 from ksmt_ml.search import (
     EVOLUTION_SAMPLING_POLICY,
     RANDOM_SAMPLING_POLICY,
@@ -36,6 +42,16 @@ def make_strategy_contract(
             "eliteFraction": arguments.elite_fraction,
             "initialMutationProbability": arguments.evolution_initial_mutation_probability,
             "mutationProbability": arguments.evolution_mutation_probability,
+            "failureCost": failure_cost,
+        }
+    if arguments.strategy == "paramils":
+        return {
+            "name": "paramils-v0",
+            "seed": arguments.seed,
+            "samplingPolicy": PARAMILS_SAMPLING_POLICY,
+            "neighborhoodSamples": arguments.neighborhood_samples,
+            "perturbationSize": arguments.perturbation_size,
+            "restartProbability": arguments.restart_probability,
             "failureCost": failure_cost,
         }
     raise SearchError(f"unsupported offline strategy: {arguments.strategy}")
@@ -72,6 +88,16 @@ def construct_offline_strategy(
             elite_fraction=contract["eliteFraction"],
             initial_mutation_probability=contract["initialMutationProbability"],
             mutation_probability=contract["mutationProbability"],
+            failure_cost=contract["failureCost"],
+            **coordinates,
+        )
+    if contract["name"] == "paramils-v0":
+        return ParamIlsSearchStrategy(
+            parameter_space,
+            contract["seed"],
+            neighborhood_samples=contract["neighborhoodSamples"],
+            perturbation_size=contract["perturbationSize"],
+            restart_probability=contract["restartProbability"],
             failure_cost=contract["failureCost"],
             **coordinates,
         )
@@ -123,6 +149,30 @@ def validate_strategy_contract(contract: Mapping[str, Any]) -> None:
             contract.get("failureCost"),
         )
         return
+    if contract.get("name") == "paramils-v0":
+        if set(contract) != {
+            "name",
+            "seed",
+            "samplingPolicy",
+            "neighborhoodSamples",
+            "perturbationSize",
+            "restartProbability",
+            "failureCost",
+        }:
+            raise SearchError("ParamILS experiment has invalid strategy")
+        if (
+            contract.get("samplingPolicy") != PARAMILS_SAMPLING_POLICY
+            or isinstance(contract.get("seed"), bool)
+            or not isinstance(contract.get("seed"), int)
+        ):
+            raise SearchError("search experiment has unsupported ParamILS strategy")
+        _validate_paramils_parameters(
+            contract.get("neighborhoodSamples"),
+            contract.get("perturbationSize"),
+            contract.get("restartProbability"),
+            contract.get("failureCost"),
+        )
+        return
     raise SearchError("search experiment has unsupported strategy")
 
 
@@ -132,5 +182,8 @@ def validate_strategy_checkpoint(state: Mapping[str, Any]) -> None:
         return
     if isinstance(state, dict) and state.get("strategy") == "evolution-search-v0":
         _validate_evolution_strategy_state(state)
+        return
+    if isinstance(state, dict) and state.get("strategy") == "paramils-v0":
+        _validate_paramils_strategy_state(state)
         return
     raise SearchError("strategy state has unsupported strategy")

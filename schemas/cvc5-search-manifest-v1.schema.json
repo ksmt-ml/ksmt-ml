@@ -52,6 +52,23 @@
                 "mutationProbability": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
                 "failureCost": { "type": "number", "exclusiveMinimum": 0 }
               }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name", "seed", "samplingPolicy", "neighborhoodSamples",
+                "perturbationSize", "restartProbability", "failureCost"
+              ],
+              "properties": {
+                "name": { "const": "paramils-v0" },
+                "seed": { "type": "integer" },
+                "samplingPolicy": { "const": "iterated-local-search-v0" },
+                "neighborhoodSamples": { "type": "integer", "minimum": 1 },
+                "perturbationSize": { "type": "integer", "minimum": 1 },
+                "restartProbability": { "type": "number", "minimum": 0, "maximum": 1 },
+                "failureCost": { "type": "number", "exclusiveMinimum": 0 }
+              }
             }
           ]
         },

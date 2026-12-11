@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from ksmt_ml.evaluator import sha256_json
+from ksmt_ml.paramils_search import ParamIlsSearchStrategy
 from ksmt_ml.provider_registry import (
     construct_offline_strategy,
     make_strategy_contract,
@@ -41,6 +42,15 @@ def search_arguments(strategy="random"):
     return _build_parser().parse_args(argv)
 
 
+def paramils_arguments():
+    arguments = search_arguments()
+    arguments.strategy = "paramils"
+    arguments.neighborhood_samples = 32
+    arguments.perturbation_size = 2
+    arguments.restart_probability = 0.01
+    return arguments
+
+
 class ProviderRegistryTest(unittest.TestCase):
     def test_random_contract_preserves_existing_fields_and_defaults(self):
         arguments = search_arguments()
@@ -74,6 +84,40 @@ class ProviderRegistryTest(unittest.TestCase):
                 "mutationProbability": 0.10,
                 "failureCost": math.exp(5.0) * 10.0,
             },
+        )
+
+    def test_paramils_contract_preserves_fields_and_defaults(self):
+        contract = make_strategy_contract(
+            paramils_arguments(), math.exp(5.0) * 10.0
+        )
+
+        self.assertEqual(
+            contract,
+            {
+                "name": "paramils-v0",
+                "seed": 0,
+                "samplingPolicy": "iterated-local-search-v0",
+                "neighborhoodSamples": 32,
+                "perturbationSize": 2,
+                "restartProbability": 0.01,
+                "failureCost": math.exp(5.0) * 10.0,
+            },
+        )
+
+    def test_registry_constructs_and_validates_paramils(self):
+        contract = make_strategy_contract(
+            paramils_arguments(), math.exp(5.0) * 10.0
+        )
+
+        strategy = construct_offline_strategy(
+            contract, parameter_space(), instance_id="whole-workload-v0"
+        )
+        validate_strategy_checkpoint(strategy.snapshot())
+
+        self.assertIsInstance(strategy, ParamIlsSearchStrategy)
+        self.assertEqual(
+            strategy.ask().candidate,
+            ParamIlsSearchStrategy(parameter_space(), seed=0).ask().candidate,
         )
 
     def test_registry_constructs_existing_strategy_classes_and_sequences(self):

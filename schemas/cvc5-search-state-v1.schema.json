@@ -45,6 +45,7 @@
       "oneOf": [
         { "$ref": "#/$defs/randomStrategyState" },
         { "$ref": "#/$defs/evolutionStrategyState" },
+        { "$ref": "#/$defs/paramilsStrategyState" },
         { "type": "null" }
       ]
     },
@@ -128,6 +129,56 @@
         "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
         "nextProposalIndex": { "type": "integer", "minimum": 0 },
         "observationCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "paramilsStrategyState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion", "strategy", "seed", "samplingPolicy",
+        "neighborhoodSamples", "perturbationSize", "restartProbability",
+        "failureCost", "parameterSpaceSha256", "instanceId", "evaluationSeed",
+        "repetition", "budget", "centre", "bestCost", "phase", "phaseKind",
+        "localSampleCount", "nextProposalIndex", "observationCount",
+        "pendingProposals"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "cvc5-paramils-state-v0" },
+        "strategy": { "const": "paramils-v0" },
+        "seed": { "type": "integer" },
+        "samplingPolicy": { "const": "iterated-local-search-v0" },
+        "neighborhoodSamples": { "type": "integer", "minimum": 1 },
+        "perturbationSize": { "type": "integer", "minimum": 1 },
+        "restartProbability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "failureCost": { "type": "number", "exclusiveMinimum": 0 },
+        "parameterSpaceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "instanceId": { "type": "string", "minLength": 1 },
+        "evaluationSeed": { "type": "integer" },
+        "repetition": { "type": "integer", "minimum": 0 },
+        "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "centre": { "$ref": "#/$defs/candidate" },
+        "bestCost": {
+          "oneOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+        },
+        "phase": { "type": "integer", "minimum": 0 },
+        "phaseKind": { "enum": ["initial", "local", "perturbation", "restart"] },
+        "localSampleCount": { "type": "integer", "minimum": 0 },
+        "nextProposalIndex": { "type": "integer", "minimum": 0 },
+        "observationCount": { "type": "integer", "minimum": 0 },
+        "pendingProposals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["requestId", "proposalIndex", "candidate", "phaseKind"],
+            "properties": {
+              "requestId": { "type": "string", "minLength": 1 },
+              "proposalIndex": { "type": "integer", "minimum": 0 },
+              "candidate": { "$ref": "#/$defs/candidate" },
+              "phaseKind": { "enum": ["initial", "local", "perturbation", "restart"] }
+            }
+          }
+        }
       }
     },
     "candidate": {

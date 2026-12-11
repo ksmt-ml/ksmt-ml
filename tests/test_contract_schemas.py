@@ -56,16 +56,58 @@ class ContractSchemaTest(unittest.TestCase):
                 self.assertEqual(schema["$id"], f"https://ksmt.io/schemas/{name}")
                 self.assertEqual(schema["properties"]["schemaVersion"]["const"], version)
 
-    def test_offline_search_v1_schemas_only_change_document_version(self) -> None:
-        for kind in ("manifest", "state"):
-            with self.subTest(kind=kind):
-                v0 = self.load_schema(f"cvc5-search-{kind}-v0.schema.json")
-                v1 = self.load_schema(f"cvc5-search-{kind}-v1.schema.json")
-                v0["$id"] = v0["$id"].replace("-v0.schema.json", "-v1.schema.json")
-                v0["properties"]["schemaVersion"]["const"] = v0["properties"][
-                    "schemaVersion"
-                ]["const"].replace("-v0", "-v1")
-                self.assertEqual(v1, v0)
+    def test_offline_search_v1_manifest_only_adds_paramils(self) -> None:
+        v0 = self.load_schema("cvc5-search-manifest-v0.schema.json")
+        v1 = self.load_schema("cvc5-search-manifest-v1.schema.json")
+        v0["$id"] = v0["$id"].replace("-v0.schema.json", "-v1.schema.json")
+        v0["properties"]["schemaVersion"]["const"] = "cvc5-search-manifest-v1"
+        v0_variants = v0["properties"]["experiment"]["properties"].pop("strategy")[
+            "oneOf"
+        ]
+        v1_variants = v1["properties"]["experiment"]["properties"].pop("strategy")[
+            "oneOf"
+        ]
+
+        self.assertEqual(v1_variants[:2], v0_variants)
+        self.assertEqual(len(v1_variants), 3)
+        paramils = v1_variants[2]
+        self.assertEqual(paramils["properties"]["name"]["const"], "paramils-v0")
+        self.assertEqual(
+            paramils["properties"]["samplingPolicy"]["const"],
+            "iterated-local-search-v0",
+        )
+        self.assertEqual(
+            paramils["required"],
+            [
+                "name",
+                "seed",
+                "samplingPolicy",
+                "neighborhoodSamples",
+                "perturbationSize",
+                "restartProbability",
+                "failureCost",
+            ],
+        )
+        self.assertEqual(v1, v0)
+
+    def test_offline_search_v1_state_only_adds_paramils(self) -> None:
+        v0 = self.load_schema("cvc5-search-state-v0.schema.json")
+        v1 = self.load_schema("cvc5-search-state-v1.schema.json")
+        v0["$id"] = v0["$id"].replace("-v0.schema.json", "-v1.schema.json")
+        v0["properties"]["schemaVersion"]["const"] = "cvc5-search-state-v1"
+        v0_variants = v0["properties"].pop("strategyState")["oneOf"]
+        v1_variants = v1["properties"].pop("strategyState")["oneOf"]
+        paramils = v1["$defs"].pop("paramilsStrategyState")
+
+        self.assertEqual(v1_variants[:2], v0_variants[:2])
+        self.assertEqual(v1_variants[2], {"$ref": "#/$defs/paramilsStrategyState"})
+        self.assertEqual(v1_variants[3], v0_variants[2])
+        self.assertEqual(paramils["properties"]["schemaVersion"]["const"], "cvc5-paramils-state-v0")
+        pending = paramils["properties"]["pendingProposals"]["items"]
+        self.assertEqual(
+            pending["required"], ["requestId", "proposalIndex", "candidate", "phaseKind"]
+        )
+        self.assertEqual(v1, v0)
 
     def test_offline_search_v0_schema_fixtures_are_unchanged(self) -> None:
         expected = {

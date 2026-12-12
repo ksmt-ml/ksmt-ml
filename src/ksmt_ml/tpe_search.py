@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import math
 import statistics
+import sys
 from typing import Any, Mapping, Sequence
 
 from ksmt_ml.evaluator import (
@@ -329,14 +330,21 @@ def _sample_numeric_kernels(
     if minimum == maximum:
         return minimum
     if not observations:
-        return generator.uniform(minimum, maximum)
+        return _sample_uniform(minimum, maximum, generator)
     bandwidth = _bandwidth(observations, minimum, maximum)
     for _ in range(1_000):
         centre = observations[generator.randrange(len(observations))]
         sampled = generator.gauss(centre, bandwidth)
         if minimum <= sampled <= maximum:
             return sampled
-    return generator.uniform(minimum, maximum)
+    return _sample_uniform(minimum, maximum, generator)
+
+
+def _sample_uniform(minimum: float, maximum: float, generator) -> float:
+    if math.isfinite(maximum - minimum):
+        return generator.uniform(minimum, maximum)
+    fraction = generator.random()
+    return (1.0 - fraction) * minimum + fraction * maximum
 
 
 def _log_density(domain, value: Any, observations: list[Any]) -> float:
@@ -367,12 +375,11 @@ def _log_density(domain, value: Any, observations: list[Any]) -> float:
 def _log_numeric_density(
     value: float, observations: list[float], minimum: float, maximum: float
 ) -> float:
-    width = maximum - minimum
     if not observations:
-        return -math.log(width if width > 0 else _ZERO_WIDTH_EPSILON)
+        return -_log_domain_width(minimum, maximum)
     bandwidth = _bandwidth(observations, minimum, maximum)
     log_densities = [
-        -0.5 * ((value - observation) / bandwidth) ** 2
+        _log_gaussian_quadratic(value, observation, bandwidth)
         - math.log(bandwidth)
         - 0.5 * math.log(2.0 * math.pi)
         for observation in observations
@@ -383,13 +390,33 @@ def _log_numeric_density(
     ) - math.log(len(observations))
 
 
+def _log_domain_width(minimum: float, maximum: float) -> float:
+    width = maximum - minimum
+    if math.isfinite(width):
+        return math.log(width if width > 0 else _ZERO_WIDTH_EPSILON)
+    scale = max(abs(minimum), abs(maximum))
+    scaled_width = maximum / scale - minimum / scale
+    return math.log(scale) + math.log(scaled_width)
+
+
+def _log_gaussian_quadratic(value: float, observation: float, bandwidth: float) -> float:
+    standardized = abs(value - observation) / bandwidth
+    if standardized > math.sqrt(sys.float_info.max):
+        return -sys.float_info.max
+    return -0.5 * standardized * standardized
+
+
 def _bandwidth(observations: list[float], minimum: float, maximum: float) -> float:
     if len(observations) >= 2:
         deviation = statistics.stdev(observations)
         if deviation > 0:
             return 1.06 * deviation * len(observations) ** (-1 / 5)
     width = maximum - minimum
-    return 0.1 * width if width > 0 else _ZERO_WIDTH_EPSILON
+    if math.isfinite(width):
+        return 0.1 * width if width > 0 else _ZERO_WIDTH_EPSILON
+    scale = max(abs(minimum), abs(maximum))
+    scaled_width = maximum / scale - minimum / scale
+    return 0.1 * scale * scaled_width
 
 
 def _transformed_bounds(domain) -> tuple[float, float]:

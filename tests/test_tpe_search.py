@@ -185,6 +185,19 @@ class TpeDistributionTest(unittest.TestCase):
             strategy.log_density_ratio({"option": 0.0}, good, bad), expected
         )
 
+    def test_tightly_clustered_kde_scores_far_edge_without_overflow(self):
+        space = single_option_space(
+            {"kind": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.0}
+        )
+        strategy = TpeSearchStrategy(space, seed=0)
+        good = [observation(space, {"option": value}, 1) for value in (0.0, 1e-200)]
+        bad = [observation(space, {"option": 1.0}, 2)]
+
+        score = strategy.log_density_ratio({"option": 1.0}, good, bad)
+
+        self.assertTrue(math.isfinite(score))
+        self.assertLess(score, -1e300)
+
     def test_log_uniform_kde_uses_natural_log_space(self):
         space = single_option_space(
             {
@@ -274,6 +287,55 @@ class TpeDistributionTest(unittest.TestCase):
             math.isfinite(strategy.log_density_ratio({"option": 2.0}, good, bad))
         )
         self.assertEqual(strategy._sample_values(good, random.Random(0))["option"], 2.0)
+
+    def test_large_domain_two_missing_groups_have_exact_zero_ratio(self):
+        space = single_option_space(
+            {
+                "kind": "number",
+                "minimum": -1e308,
+                "maximum": 1e308,
+                "default": 0.0,
+            }
+        )
+        strategy = TpeSearchStrategy(space, seed=0)
+
+        self.assertEqual(strategy.log_density_ratio({"option": 0.0}, [], []), 0.0)
+
+    def test_large_domain_one_missing_group_has_finite_density(self):
+        space = single_option_space(
+            {
+                "kind": "number",
+                "minimum": -1e308,
+                "maximum": 1e308,
+                "default": 0.0,
+            }
+        )
+        strategy = TpeSearchStrategy(space, seed=0)
+        bad = [observation(space, {"option": 1e308}, 1)]
+
+        score = strategy.log_density_ratio({"option": 0.0}, [], bad)
+
+        self.assertTrue(math.isfinite(score))
+
+    def test_large_domain_missing_group_sampling_stays_finite(self):
+        space = single_option_space(
+            {
+                "kind": "number",
+                "minimum": -1e308,
+                "maximum": 1e308,
+                "default": 0.0,
+            }
+        )
+        strategy = TpeSearchStrategy(space, seed=0)
+
+        sampled = [
+            strategy._sample_values([], random.Random(seed))["option"]
+            for seed in range(16)
+        ]
+
+        self.assertTrue(all(math.isfinite(value) for value in sampled))
+        self.assertTrue(all(-1e308 <= value <= 1e308 for value in sampled))
+        self.assertGreater(len(set(sampled)), 1)
 
     def test_missing_conditional_groups_use_domain_prior(self):
         space = conditional_space()

@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from ksmt_ml.evaluator import sha256_json
+from ksmt_ml.mcts_search import MctsSearchStrategy
 from ksmt_ml.paramils_search import ParamIlsSearchStrategy
 from ksmt_ml.provider_registry import (
     construct_offline_strategy,
@@ -59,6 +60,14 @@ def tpe_arguments():
     arguments.initial_trials = 8
     arguments.gamma = 0.25
     arguments.candidate_samples = 64
+    return arguments
+
+
+def mcts_arguments():
+    arguments = search_arguments()
+    arguments.strategy = "mcts"
+    arguments.exploration_weight = math.sqrt(2.0)
+    arguments.rollout_mutation_probability = 0.05
     return arguments
 
 
@@ -198,6 +207,34 @@ class ProviderRegistryTest(unittest.TestCase):
         self.assertEqual(
             strategy.ask().candidate,
             TpeSearchStrategy(parameter_space(), seed=0).ask().candidate,
+        )
+
+    def test_mcts_contract_preserves_fields_and_defaults(self):
+        contract = make_strategy_contract(mcts_arguments(), math.exp(5.0) * 10.0)
+
+        self.assertEqual(
+            contract,
+            {
+                "name": "mcts-v0",
+                "seed": 0,
+                "samplingPolicy": "progressive-widening-mcts-v0",
+                "explorationWeight": math.sqrt(2.0),
+                "rolloutMutationProbability": 0.05,
+                "failureCost": math.exp(5.0) * 10.0,
+            },
+        )
+
+    def test_registry_constructs_and_validates_mcts(self):
+        contract = make_strategy_contract(mcts_arguments(), math.exp(5.0) * 10.0)
+        strategy = construct_offline_strategy(
+            contract, parameter_space(), instance_id="whole-workload-v0"
+        )
+        validate_strategy_checkpoint(strategy.snapshot())
+
+        self.assertIsInstance(strategy, MctsSearchStrategy)
+        self.assertEqual(
+            strategy.ask().candidate,
+            MctsSearchStrategy(parameter_space(), seed=0).ask().candidate,
         )
 
     def test_registry_constructs_existing_strategy_classes_and_sequences(self):

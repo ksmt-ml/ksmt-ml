@@ -56,7 +56,7 @@ class ContractSchemaTest(unittest.TestCase):
                 self.assertEqual(schema["$id"], f"https://ksmt.io/schemas/{name}")
                 self.assertEqual(schema["properties"]["schemaVersion"]["const"], version)
 
-    def test_offline_search_v1_manifest_adds_paramils_and_tpe(self) -> None:
+    def test_offline_search_v1_manifest_adds_paramils_tpe_and_mcts(self) -> None:
         v0 = self.load_schema("cvc5-search-manifest-v0.schema.json")
         v1 = self.load_schema("cvc5-search-manifest-v1.schema.json")
         v0["$id"] = v0["$id"].replace("-v0.schema.json", "-v1.schema.json")
@@ -69,7 +69,7 @@ class ContractSchemaTest(unittest.TestCase):
         ]
 
         self.assertEqual(v1_variants[:2], v0_variants)
-        self.assertEqual(len(v1_variants), 4)
+        self.assertEqual(len(v1_variants), 5)
         paramils = v1_variants[2]
         self.assertEqual(paramils["properties"]["name"]["const"], "paramils-v0")
         self.assertEqual(
@@ -106,9 +106,26 @@ class ContractSchemaTest(unittest.TestCase):
                 "failureCost",
             ],
         )
+        mcts = v1_variants[4]
+        self.assertEqual(mcts["properties"]["name"]["const"], "mcts-v0")
+        self.assertEqual(
+            mcts["properties"]["samplingPolicy"]["const"],
+            "progressive-widening-mcts-v0",
+        )
+        self.assertEqual(
+            mcts["required"],
+            [
+                "name",
+                "seed",
+                "samplingPolicy",
+                "explorationWeight",
+                "rolloutMutationProbability",
+                "failureCost",
+            ],
+        )
         self.assertEqual(v1, v0)
 
-    def test_offline_search_v1_state_adds_paramils_and_tpe(self) -> None:
+    def test_offline_search_v1_state_adds_paramils_tpe_and_mcts(self) -> None:
         v0 = self.load_schema("cvc5-search-state-v0.schema.json")
         v1 = self.load_schema("cvc5-search-state-v1.schema.json")
         v0["$id"] = v0["$id"].replace("-v0.schema.json", "-v1.schema.json")
@@ -117,11 +134,15 @@ class ContractSchemaTest(unittest.TestCase):
         v1_variants = v1["properties"].pop("strategyState")["oneOf"]
         paramils = v1["$defs"].pop("paramilsStrategyState")
         tpe = v1["$defs"].pop("tpeStrategyState")
+        mcts = v1["$defs"].pop("mctsStrategyState")
+        mcts_tree_node = v1["$defs"].pop("mctsTreeNode")
+        mcts_path_step = v1["$defs"].pop("mctsPathStep")
 
         self.assertEqual(v1_variants[:2], v0_variants[:2])
         self.assertEqual(v1_variants[2], {"$ref": "#/$defs/paramilsStrategyState"})
         self.assertEqual(v1_variants[3], {"$ref": "#/$defs/tpeStrategyState"})
-        self.assertEqual(v1_variants[4], v0_variants[2])
+        self.assertEqual(v1_variants[4], {"$ref": "#/$defs/mctsStrategyState"})
+        self.assertEqual(v1_variants[5], v0_variants[2])
         self.assertEqual(paramils["properties"]["schemaVersion"]["const"], "cvc5-paramils-state-v0")
         pending = paramils["properties"]["pendingProposals"]["items"]
         self.assertEqual(
@@ -135,6 +156,25 @@ class ContractSchemaTest(unittest.TestCase):
         self.assertEqual(
             tpe["properties"]["observations"]["items"]["required"],
             ["candidate", "cost", "status", "correctness"],
+        )
+        self.assertEqual(
+            mcts["properties"]["schemaVersion"]["const"], "cvc5-mcts-state-v0"
+        )
+        self.assertEqual(
+            mcts["properties"]["tree"]["$ref"], "#/$defs/mctsTreeNode"
+        )
+        self.assertEqual(
+            mcts_tree_node["properties"]["children"]["items"]["$ref"],
+            "#/$defs/mctsTreeNode",
+        )
+        pending = mcts["properties"]["pendingProposals"]["items"]
+        self.assertEqual(
+            pending["required"],
+            ["requestId", "proposalIndex", "candidate", "path", "expandedIndex"],
+        )
+        self.assertEqual(
+            pending["properties"]["path"]["items"]["$ref"],
+            "#/$defs/mctsPathStep",
         )
         self.assertEqual(v1, v0)
 

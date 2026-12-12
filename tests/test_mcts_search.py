@@ -254,6 +254,39 @@ class MctsLifecycleTest(unittest.TestCase):
         self.assertEqual(actual, expected[2:])
         self.assertEqual(resumed.snapshot(), uninterrupted.snapshot())
 
+    def test_two_pending_expansions_restore_and_reconcile_without_double_consumption(self):
+        strategy = MctsSearchStrategy(parameter_space(), seed=15)
+        tell_result(strategy, strategy.ask(), cost=1.0)
+        first = strategy.ask()
+        second = strategy.ask()
+        self.assertNotEqual(first.request_id, second.request_id)
+        checkpoint = strategy.snapshot()
+        first_pending, second_pending = checkpoint["pendingProposals"]
+        self.assertEqual(first_pending["path"], second_pending["path"])
+        self.assertEqual(first_pending["expandedIndex"], 0)
+        self.assertEqual(second_pending["expandedIndex"], 0)
+
+        resumed = MctsSearchStrategy(parameter_space(), seed=15)
+        resumed.restore(checkpoint)
+        tell_result(resumed, first, cost=0.5)
+        tell_result(resumed, second, cost=0.25)
+
+        state = resumed.snapshot()
+        root = state["tree"]
+        self.assertEqual(state["observationCount"], 3)
+        self.assertEqual(root["visitCount"], 3)
+        self.assertEqual(state["pendingProposals"], [])
+        self.assertEqual(root["untriedValues"], [True])
+        self.assertEqual(len(root["children"]), 1)
+        self.assertEqual(root["children"][0]["visitCount"], 2)
+        self.assertAlmostEqual(
+            root["totalReward"], -math.log(0.5) - math.log(0.25)
+        )
+        self.assertAlmostEqual(
+            root["children"][0]["totalReward"],
+            -math.log(0.5) - math.log(0.25),
+        )
+
     def test_rejected_duplicate_does_not_backpropagate_or_expand_tree(self):
         strategy = MctsSearchStrategy(parameter_space(), seed=7)
         tell_result(strategy, strategy.ask())

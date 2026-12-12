@@ -283,7 +283,8 @@ class MctsSearchStrategy:
         return None
 
     def _backpropagate(self, path, expanded_index, reward) -> None:
-        node = self._tree
+        tree = copy.deepcopy(self._tree)
+        node = tree
         _update_node(node, reward)
         values = {
             name: domain["default"]
@@ -303,17 +304,18 @@ class MctsSearchStrategy:
             if child is None:
                 if index != expanded_index:
                     raise SearchError("MCTS pending path has a missing selected child")
+                if node["untriedValues"] is not None:
+                    try:
+                        node["untriedValues"].remove(value)
+                    except ValueError as failure:
+                        raise SearchError("MCTS expansion value is not untried") from failure
                 child = _tree_node(name, value)
                 node["children"].append(child)
-            if index == expanded_index and node["untriedValues"] is not None:
-                try:
-                    node["untriedValues"].remove(value)
-                except ValueError as failure:
-                    raise SearchError("MCTS expansion value is not untried") from failure
             values[name] = value
             assigned.add(name)
             node = child
             _update_node(node, reward)
+        self._tree = tree
 
     def _next_option(self, values, assigned) -> str | None:
         active = active_option_names(self._parameter_space, values)

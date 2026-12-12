@@ -3,6 +3,12 @@ from __future__ import annotations
 import argparse
 from typing import Any, Mapping
 
+from ksmt_ml.mcts_search import (
+    MCTS_SAMPLING_POLICY,
+    MctsSearchStrategy,
+    _validate_mcts_parameters,
+    _validate_mcts_strategy_state,
+)
 from ksmt_ml.search import (
     EVOLUTION_SAMPLING_POLICY,
     RANDOM_SAMPLING_POLICY,
@@ -15,8 +21,6 @@ from ksmt_ml.search import (
     _validate_mutation_probability,
     _validate_random_strategy_state,
 )
-
-
 def make_strategy_contract(
     arguments: argparse.Namespace, failure_cost: float
 ) -> dict[str, Any]:
@@ -36,6 +40,15 @@ def make_strategy_contract(
             "eliteFraction": arguments.elite_fraction,
             "initialMutationProbability": arguments.evolution_initial_mutation_probability,
             "mutationProbability": arguments.evolution_mutation_probability,
+            "failureCost": failure_cost,
+        }
+    if arguments.strategy == "mcts":
+        return {
+            "name": "mcts-v0",
+            "seed": arguments.seed,
+            "samplingPolicy": MCTS_SAMPLING_POLICY,
+            "explorationWeight": arguments.exploration_weight,
+            "rolloutMutationProbability": arguments.rollout_mutation_probability,
             "failureCost": failure_cost,
         }
     raise SearchError(f"unsupported offline strategy: {arguments.strategy}")
@@ -72,6 +85,15 @@ def construct_offline_strategy(
             elite_fraction=contract["eliteFraction"],
             initial_mutation_probability=contract["initialMutationProbability"],
             mutation_probability=contract["mutationProbability"],
+            failure_cost=contract["failureCost"],
+            **coordinates,
+        )
+    if contract["name"] == "mcts-v0":
+        return MctsSearchStrategy(
+            parameter_space,
+            contract["seed"],
+            exploration_weight=contract["explorationWeight"],
+            rollout_mutation_probability=contract["rolloutMutationProbability"],
             failure_cost=contract["failureCost"],
             **coordinates,
         )
@@ -123,6 +145,28 @@ def validate_strategy_contract(contract: Mapping[str, Any]) -> None:
             contract.get("failureCost"),
         )
         return
+    if contract.get("name") == "mcts-v0":
+        if set(contract) != {
+            "name",
+            "seed",
+            "samplingPolicy",
+            "explorationWeight",
+            "rolloutMutationProbability",
+            "failureCost",
+        }:
+            raise SearchError("MCTS experiment has invalid strategy")
+        if (
+            contract.get("samplingPolicy") != MCTS_SAMPLING_POLICY
+            or isinstance(contract.get("seed"), bool)
+            or not isinstance(contract.get("seed"), int)
+        ):
+            raise SearchError("search experiment has unsupported MCTS strategy")
+        _validate_mcts_parameters(
+            contract.get("explorationWeight"),
+            contract.get("rolloutMutationProbability"),
+            contract.get("failureCost"),
+        )
+        return
     raise SearchError("search experiment has unsupported strategy")
 
 
@@ -132,5 +176,8 @@ def validate_strategy_checkpoint(state: Mapping[str, Any]) -> None:
         return
     if isinstance(state, dict) and state.get("strategy") == "evolution-search-v0":
         _validate_evolution_strategy_state(state)
+        return
+    if isinstance(state, dict) and state.get("strategy") == "mcts-v0":
+        _validate_mcts_strategy_state(state)
         return
     raise SearchError("strategy state has unsupported strategy")

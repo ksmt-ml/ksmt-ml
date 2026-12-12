@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from ksmt_ml.evaluator import sha256_json
+from ksmt_ml.mcts_search import MctsSearchStrategy
 from ksmt_ml.provider_registry import (
     construct_offline_strategy,
     make_strategy_contract,
@@ -15,6 +16,7 @@ from ksmt_ml.search import (
     FileSearchStore,
     RandomSearchStrategy,
     SearchError,
+    TrialResult,
     _build_parser,
 )
 from tests.test_search import experiment_contract, parameter_space
@@ -39,6 +41,31 @@ def search_arguments(strategy="random"):
         strategy,
     ]
     return _build_parser().parse_args(argv)
+
+
+def mcts_arguments():
+    arguments = search_arguments()
+    arguments.strategy = "mcts"
+    arguments.exploration_weight = math.sqrt(2.0)
+    arguments.rollout_mutation_probability = 0.05
+    return arguments
+
+
+def successful_result(request):
+    return TrialResult(
+        request_id=request.request_id,
+        candidate_id=request.candidate["candidateId"],
+        instance_id=request.instance_id,
+        seed=request.seed,
+        repetition=request.repetition,
+        budget=request.budget,
+        status="SUCCESS",
+        cost=1.0,
+        duration_nanos=1,
+        censored=False,
+        correctness="CORRECT",
+        cache_hit=False,
+    )
 
 
 class ProviderRegistryTest(unittest.TestCase):
@@ -76,6 +103,34 @@ class ProviderRegistryTest(unittest.TestCase):
             },
         )
 
+    def test_mcts_contract_preserves_fields_and_defaults(self):
+        contract = make_strategy_contract(mcts_arguments(), math.exp(5.0) * 10.0)
+
+        self.assertEqual(
+            contract,
+            {
+                "name": "mcts-v0",
+                "seed": 0,
+                "samplingPolicy": "progressive-widening-mcts-v0",
+                "explorationWeight": math.sqrt(2.0),
+                "rolloutMutationProbability": 0.05,
+                "failureCost": math.exp(5.0) * 10.0,
+            },
+        )
+
+    def test_registry_constructs_and_validates_mcts(self):
+        contract = make_strategy_contract(mcts_arguments(), math.exp(5.0) * 10.0)
+        strategy = construct_offline_strategy(
+            contract, parameter_space(), instance_id="whole-workload-v0"
+        )
+        validate_strategy_checkpoint(strategy.snapshot())
+
+        self.assertIsInstance(strategy, MctsSearchStrategy)
+        self.assertEqual(
+            strategy.ask().candidate,
+            MctsSearchStrategy(parameter_space(), seed=0).ask().candidate,
+        )
+
     def test_registry_constructs_existing_strategy_classes_and_sequences(self):
         random_contract = make_strategy_contract(search_arguments(), math.exp(5.0) * 10.0)
         evolution_arguments = search_arguments("evolution")
@@ -106,6 +161,7 @@ class ProviderRegistryTest(unittest.TestCase):
         validate_strategy_checkpoint(
             EvolutionSearchStrategy(parameter_space(), seed=0).snapshot()
         )
+        validate_strategy_checkpoint(MctsSearchStrategy(parameter_space(), seed=0).snapshot())
 
         with self.assertRaisesRegex(SearchError, "unsupported strategy"):
             validate_strategy_checkpoint({"strategy": "unknown-v0"})

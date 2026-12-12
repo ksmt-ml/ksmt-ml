@@ -45,6 +45,7 @@
       "oneOf": [
         { "$ref": "#/$defs/randomStrategyState" },
         { "$ref": "#/$defs/evolutionStrategyState" },
+        { "$ref": "#/$defs/mctsStrategyState" },
         { "type": "null" }
       ]
     },
@@ -128,6 +129,94 @@
         "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
         "nextProposalIndex": { "type": "integer", "minimum": 0 },
         "observationCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "mctsStrategyState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion", "strategy", "seed", "samplingPolicy",
+        "explorationWeight", "rolloutMutationProbability", "failureCost",
+        "parameterSpaceSha256", "instanceId", "evaluationSeed", "repetition",
+        "budget", "tree", "nextProposalIndex", "observationCount",
+        "rolloutCounter", "pendingProposals"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "cvc5-mcts-state-v0" },
+        "strategy": { "const": "mcts-v0" },
+        "seed": { "type": "integer" },
+        "samplingPolicy": { "const": "progressive-widening-mcts-v0" },
+        "explorationWeight": { "type": "number", "minimum": 0 },
+        "rolloutMutationProbability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "failureCost": { "type": "number", "exclusiveMinimum": 0 },
+        "parameterSpaceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "instanceId": { "type": "string", "minLength": 1 },
+        "evaluationSeed": { "type": "integer" },
+        "repetition": { "type": "integer", "minimum": 0 },
+        "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "tree": { "$ref": "#/$defs/mctsTreeNode" },
+        "nextProposalIndex": { "type": "integer", "minimum": 0 },
+        "observationCount": { "type": "integer", "minimum": 0 },
+        "rolloutCounter": { "type": "integer", "minimum": 0 },
+        "pendingProposals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "requestId", "proposalIndex", "candidate", "path", "expandedIndex"
+            ],
+            "properties": {
+              "requestId": { "type": "string", "minLength": 1 },
+              "proposalIndex": { "type": "integer", "minimum": 0 },
+              "candidate": { "$ref": "#/$defs/candidate" },
+              "path": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/mctsPathStep" }
+              },
+              "expandedIndex": {
+                "oneOf": [
+                  { "type": "integer", "minimum": 0 },
+                  { "type": "null" }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "mctsTreeNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["option", "value", "visitCount", "totalReward", "children"],
+      "properties": {
+        "option": { "type": ["string", "null"], "minLength": 1 },
+        "value": { "type": ["string", "number", "boolean", "null"] },
+        "visitCount": { "type": "integer", "minimum": 0 },
+        "totalReward": { "type": "number" },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/mctsTreeNode" }
+        },
+        "untriedValues": {
+          "oneOf": [
+            {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": ["string", "number", "boolean", "null"] }
+            },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "mctsPathStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["option", "value"],
+      "properties": {
+        "option": { "type": "string", "minLength": 1 },
+        "value": { "type": ["string", "number", "boolean", "null"] }
       }
     },
     "candidate": {

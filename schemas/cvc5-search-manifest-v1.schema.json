@@ -52,6 +52,22 @@
                 "mutationProbability": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
                 "failureCost": { "type": "number", "exclusiveMinimum": 0 }
               }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name", "seed", "samplingPolicy", "explorationWeight",
+                "rolloutMutationProbability", "failureCost"
+              ],
+              "properties": {
+                "name": { "const": "mcts-v0" },
+                "seed": { "type": "integer" },
+                "samplingPolicy": { "const": "progressive-widening-mcts-v0" },
+                "explorationWeight": { "type": "number", "minimum": 0 },
+                "rolloutMutationProbability": { "type": "number", "minimum": 0, "maximum": 1 },
+                "failureCost": { "type": "number", "exclusiveMinimum": 0 }
+              }
             }
           ]
         },

@@ -48,6 +48,7 @@
         { "$ref": "#/$defs/paramilsStrategyState" },
         { "$ref": "#/$defs/tpeStrategyState" },
         { "$ref": "#/$defs/mctsStrategyState" },
+        { "$ref": "#/$defs/mapElitesStrategyState" },
         { "type": "null" }
       ]
     },
@@ -324,6 +325,77 @@
       "properties": {
         "option": { "type": "string", "minLength": 1 },
         "value": { "type": ["string", "number", "boolean", "null"] }
+      }
+    },
+    "mapElitesStrategyState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion", "strategy", "seed", "samplingPolicy",
+        "initialPopulation", "mutationProbability", "descriptorOptions",
+        "sparsityCap", "parameterSpaceSha256", "instanceId", "evaluationSeed",
+        "repetition", "budget", "nextProposalIndex", "observationCount",
+        "archive", "pendingProposals"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "cvc5-map-elites-state-v0" },
+        "strategy": { "const": "map-elites-v0" },
+        "seed": { "type": "integer" },
+        "samplingPolicy": { "const": "configuration-quality-diversity-v0" },
+        "initialPopulation": { "type": "integer", "minimum": 1 },
+        "mutationProbability": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "descriptorOptions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "sparsityCap": { "type": "integer", "minimum": 1 },
+        "parameterSpaceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "instanceId": { "type": "string", "minLength": 1 },
+        "evaluationSeed": { "type": "integer" },
+        "repetition": { "type": "integer", "minimum": 0 },
+        "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "nextProposalIndex": { "type": "integer", "minimum": 0 },
+        "observationCount": { "type": "integer", "minimum": 0 },
+        "archive": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sparsity", "descriptorValues", "candidate", "cost"],
+            "properties": {
+              "sparsity": { "type": "integer", "minimum": 0 },
+              "descriptorValues": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "candidate": { "$ref": "#/$defs/candidate" },
+              "cost": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "pendingProposals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["requestId", "proposalIndex", "candidate"],
+            "properties": {
+              "requestId": { "type": "string", "minLength": 1 },
+              "proposalIndex": { "type": "integer", "minimum": 0 },
+              "candidate": { "$ref": "#/$defs/candidate" }
+            }
+          }
+        }
       }
     },
     "candidate": {

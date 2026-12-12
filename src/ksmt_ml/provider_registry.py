@@ -3,6 +3,13 @@ from __future__ import annotations
 import argparse
 from typing import Any, Mapping
 
+from ksmt_ml.map_elites_search import (
+    MAP_ELITES_SAMPLING_POLICY,
+    MapElitesSearchStrategy,
+    _validate_descriptor_options,
+    _validate_map_elites_parameters,
+    _validate_map_elites_strategy_state,
+)
 from ksmt_ml.mcts_search import (
     MCTS_SAMPLING_POLICY,
     MctsSearchStrategy,
@@ -85,6 +92,16 @@ def make_strategy_contract(
             "rolloutMutationProbability": arguments.rollout_mutation_probability,
             "failureCost": failure_cost,
         }
+    if arguments.strategy == "map-elites":
+        return {
+            "name": "map-elites-v0",
+            "seed": arguments.seed,
+            "samplingPolicy": MAP_ELITES_SAMPLING_POLICY,
+            "initialPopulation": arguments.map_elites_initial_population,
+            "mutationProbability": arguments.map_elites_mutation_probability,
+            "descriptorOptions": arguments.map_elites_descriptor_options,
+            "sparsityCap": arguments.map_elites_sparsity_cap,
+        }
     raise SearchError(f"unsupported offline strategy: {arguments.strategy}")
 
 
@@ -149,6 +166,16 @@ def construct_offline_strategy(
             exploration_weight=contract["explorationWeight"],
             rollout_mutation_probability=contract["rolloutMutationProbability"],
             failure_cost=contract["failureCost"],
+            **coordinates,
+        )
+    if contract["name"] == "map-elites-v0":
+        return MapElitesSearchStrategy(
+            parameter_space,
+            contract["seed"],
+            initial_population=contract["initialPopulation"],
+            mutation_probability=contract["mutationProbability"],
+            descriptor_options=contract["descriptorOptions"],
+            sparsity_cap=contract["sparsityCap"],
             **coordinates,
         )
     raise SearchError(f"unsupported offline strategy: {contract.get('name')}")
@@ -269,6 +296,30 @@ def validate_strategy_contract(contract: Mapping[str, Any]) -> None:
             contract.get("failureCost"),
         )
         return
+    if contract.get("name") == "map-elites-v0":
+        if set(contract) != {
+            "name",
+            "seed",
+            "samplingPolicy",
+            "initialPopulation",
+            "mutationProbability",
+            "descriptorOptions",
+            "sparsityCap",
+        }:
+            raise SearchError("MAP-Elites experiment has invalid strategy")
+        if (
+            contract.get("samplingPolicy") != MAP_ELITES_SAMPLING_POLICY
+            or isinstance(contract.get("seed"), bool)
+            or not isinstance(contract.get("seed"), int)
+        ):
+            raise SearchError("search experiment has unsupported MAP-Elites strategy")
+        _validate_map_elites_parameters(
+            contract.get("initialPopulation"),
+            contract.get("mutationProbability"),
+            contract.get("sparsityCap"),
+        )
+        _validate_descriptor_options(contract.get("descriptorOptions"))
+        return
     raise SearchError("search experiment has unsupported strategy")
 
 
@@ -287,5 +338,8 @@ def validate_strategy_checkpoint(state: Mapping[str, Any]) -> None:
         return
     if isinstance(state, dict) and state.get("strategy") == "mcts-v0":
         _validate_mcts_strategy_state(state)
+        return
+    if isinstance(state, dict) and state.get("strategy") == "map-elites-v0":
+        _validate_map_elites_strategy_state(state)
         return
     raise SearchError("strategy state has unsupported strategy")

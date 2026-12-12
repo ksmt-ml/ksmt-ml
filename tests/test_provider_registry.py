@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from ksmt_ml.evaluator import sha256_json
+from ksmt_ml.map_elites_search import MapElitesSearchStrategy
 from ksmt_ml.mcts_search import MctsSearchStrategy
 from ksmt_ml.paramils_search import ParamIlsSearchStrategy
 from ksmt_ml.provider_registry import (
@@ -68,6 +69,20 @@ def mcts_arguments():
     arguments.strategy = "mcts"
     arguments.exploration_weight = math.sqrt(2.0)
     arguments.rollout_mutation_probability = 0.05
+    return arguments
+
+
+def map_elites_arguments():
+    arguments = search_arguments()
+    arguments.strategy = "map-elites"
+    arguments.map_elites_initial_population = 8
+    arguments.map_elites_mutation_probability = 0.10
+    arguments.map_elites_descriptor_options = [
+        "decision",
+        "solve-bv-as-int",
+        "sat-solver",
+    ]
+    arguments.map_elites_sparsity_cap = 4
     return arguments
 
 
@@ -235,6 +250,39 @@ class ProviderRegistryTest(unittest.TestCase):
         self.assertEqual(
             strategy.ask().candidate,
             MctsSearchStrategy(parameter_space(), seed=0).ask().candidate,
+        )
+
+    def test_map_elites_contract_preserves_fields_and_defaults(self):
+        contract = make_strategy_contract(
+            map_elites_arguments(), math.exp(5.0) * 10.0
+        )
+
+        self.assertEqual(
+            contract,
+            {
+                "name": "map-elites-v0",
+                "seed": 0,
+                "samplingPolicy": "configuration-quality-diversity-v0",
+                "initialPopulation": 8,
+                "mutationProbability": 0.10,
+                "descriptorOptions": ["decision", "solve-bv-as-int", "sat-solver"],
+                "sparsityCap": 4,
+            },
+        )
+
+    def test_registry_constructs_and_validates_map_elites(self):
+        contract = make_strategy_contract(
+            map_elites_arguments(), math.exp(5.0) * 10.0
+        )
+        strategy = construct_offline_strategy(
+            contract, parameter_space(), instance_id="whole-workload-v0"
+        )
+        validate_strategy_checkpoint(strategy.snapshot())
+
+        self.assertIsInstance(strategy, MapElitesSearchStrategy)
+        self.assertEqual(
+            strategy.ask().candidate,
+            MapElitesSearchStrategy(parameter_space(), seed=0).ask().candidate,
         )
 
     def test_registry_constructs_existing_strategy_classes_and_sequences(self):

@@ -55,8 +55,14 @@ from ksmt_ml.evaluator import (
 )
 
 
-SEARCH_MANIFEST_SCHEMA_VERSION = "cvc5-search-manifest-v0"
-SEARCH_STATE_SCHEMA_VERSION = "cvc5-search-state-v0"
+SEARCH_MANIFEST_SCHEMA_VERSION = "cvc5-search-manifest-v1"
+SEARCH_STATE_SCHEMA_VERSION = "cvc5-search-state-v1"
+SEARCH_MANIFEST_SCHEMA_VERSION_V0 = "cvc5-search-manifest-v0"
+SEARCH_STATE_SCHEMA_VERSION_V0 = "cvc5-search-state-v0"
+SEARCH_STATE_SCHEMA_BY_MANIFEST = {
+    SEARCH_MANIFEST_SCHEMA_VERSION_V0: SEARCH_STATE_SCHEMA_VERSION_V0,
+    SEARCH_MANIFEST_SCHEMA_VERSION: SEARCH_STATE_SCHEMA_VERSION,
+}
 SEARCH_EVENT_SCHEMA_VERSION = "cvc5-search-event-v0"
 SEARCH_CACHE_ENTRY_SCHEMA_VERSION = "cvc5-search-cache-entry-v0"
 SEARCH_STRATEGY_STATE_SCHEMA_VERSION = "cvc5-random-search-state-v0"
@@ -958,7 +964,13 @@ class FileSearchStore:
             if not self.state_path.is_file():
                 raise SearchError("existing run has no state checkpoint")
             state = load_json(self.state_path)
-            self._validate_state(state, manifest["runId"])
+            self._validate_state(
+                state,
+                manifest["runId"],
+                expected_schema_version=SEARCH_STATE_SCHEMA_BY_MANIFEST[
+                    manifest["schemaVersion"]
+                ],
+            )
             self._next_event_sequence = _repair_and_validate_event_log(self.events_path)
             return manifest, state, False
 
@@ -1033,8 +1045,8 @@ class FileSearchStore:
             "experiment",
         }
         if set(manifest) != required:
-            raise SearchError("search manifest fields do not match the v0 contract")
-        if manifest.get("schemaVersion") != SEARCH_MANIFEST_SCHEMA_VERSION:
+            raise SearchError("search manifest fields do not match the offline contract")
+        if manifest.get("schemaVersion") not in SEARCH_STATE_SCHEMA_BY_MANIFEST:
             raise SearchError("existing run has an unsupported manifest schema")
         if not isinstance(manifest.get("runId"), str) or not manifest["runId"]:
             raise SearchError("search manifest has invalid runId")
@@ -1052,7 +1064,11 @@ class FileSearchStore:
             raise SearchError("search manifest experiment digest mismatch")
 
     @staticmethod
-    def _validate_state(state: Mapping[str, Any], run_id: Any) -> None:
+    def _validate_state(
+        state: Mapping[str, Any],
+        run_id: Any,
+        expected_schema_version: str | None = None,
+    ) -> None:
         required = {
             "schemaVersion",
             "runId",
@@ -1070,8 +1086,11 @@ class FileSearchStore:
             "updatedAtEpochMillis",
         }
         if set(state) != required:
-            raise SearchError("search state fields do not match the v0 contract")
-        if state.get("schemaVersion") != SEARCH_STATE_SCHEMA_VERSION:
+            raise SearchError("search state fields do not match the offline contract")
+        supported_schema_versions = set(SEARCH_STATE_SCHEMA_BY_MANIFEST.values())
+        if expected_schema_version is not None:
+            supported_schema_versions = {expected_schema_version}
+        if state.get("schemaVersion") not in supported_schema_versions:
             raise SearchError("unsupported search state schema")
         if not isinstance(run_id, str) or state.get("runId") != run_id:
             raise SearchError("search state belongs to another run")
@@ -1128,7 +1147,9 @@ class FileSearchStore:
                 raise SearchError("search incumbent is absent from seenCandidateIds")
         strategy_state = state.get("strategyState")
         if strategy_state is not None:
-            _validate_strategy_state(strategy_state)
+            from ksmt_ml.provider_registry import validate_strategy_checkpoint
+
+            validate_strategy_checkpoint(strategy_state)
         if state["cacheHitCount"] > state["completedTrialCount"]:
             raise SearchError("cacheHitCount exceeds completedTrialCount")
         if state["completedTrialCount"] > len(seen):
@@ -1800,10 +1821,7 @@ def _validate_pending_trial(value: Any) -> None:
         raise SearchError("pending trial heartbeat precedes attempt start")
 
 
-def _validate_strategy_state(value: Any) -> None:
-    if isinstance(value, dict) and value.get("strategy") == "evolution-search-v0":
-        _validate_evolution_strategy_state(value)
-        return
+def _validate_random_strategy_state(value: Any) -> None:
     required = {
         "schemaVersion",
         "strategy",
@@ -2089,51 +2107,9 @@ def _is_search_sha256(value: Any) -> bool:
 
 
 def _validate_experiment_contract(experiment: Mapping[str, Any]) -> None:
-    strategy = experiment.get("strategy")
-    if not isinstance(strategy, dict):
-        raise SearchError("search experiment has invalid strategy")
-    if strategy.get("name") == "random-search-v0":
-        if set(strategy) != {
-            "name",
-            "seed",
-            "samplingPolicy",
-            "mutationProbability",
-        }:
-            raise SearchError("random search experiment has invalid strategy")
-        if (
-            strategy.get("samplingPolicy") != RANDOM_SAMPLING_POLICY
-            or isinstance(strategy.get("seed"), bool)
-            or not isinstance(strategy.get("seed"), int)
-        ):
-            raise SearchError("search experiment has unsupported random strategy")
-        _validate_mutation_probability(strategy.get("mutationProbability"))
-    elif strategy.get("name") == "evolution-search-v0":
-        if set(strategy) != {
-            "name",
-            "seed",
-            "samplingPolicy",
-            "populationSize",
-            "eliteFraction",
-            "initialMutationProbability",
-            "mutationProbability",
-            "failureCost",
-        }:
-            raise SearchError("evolution search experiment has invalid strategy")
-        if (
-            strategy.get("samplingPolicy") != EVOLUTION_SAMPLING_POLICY
-            or isinstance(strategy.get("seed"), bool)
-            or not isinstance(strategy.get("seed"), int)
-        ):
-            raise SearchError("search experiment has unsupported evolution strategy")
-        _validate_evolution_parameters(
-            strategy.get("populationSize"),
-            strategy.get("eliteFraction"),
-            strategy.get("initialMutationProbability"),
-            strategy.get("mutationProbability"),
-            strategy.get("failureCost"),
-        )
-    else:
-        raise SearchError("search experiment has unsupported strategy")
+    from ksmt_ml.provider_registry import validate_strategy_contract
+
+    validate_strategy_contract(experiment.get("strategy"))
     budget = experiment.get("budget")
     if not isinstance(budget, dict) or set(budget) != {
         "maxEvaluations",
@@ -2330,25 +2306,12 @@ def run_search(arguments: argparse.Namespace) -> dict[str, Any]:
         "machine": platform.machine(),
         "node": platform.node(),
     }
-    strategy_contract = (
-        {
-            "name": "random-search-v0",
-            "seed": arguments.seed,
-            "samplingPolicy": RANDOM_SAMPLING_POLICY,
-            "mutationProbability": arguments.random_mutation_probability,
-        }
-        if arguments.strategy == "random"
-        else {
-            "name": "evolution-search-v0",
-            "seed": arguments.seed,
-            "samplingPolicy": EVOLUTION_SAMPLING_POLICY,
-            "populationSize": arguments.population_size,
-            "eliteFraction": arguments.elite_fraction,
-            "initialMutationProbability": arguments.evolution_initial_mutation_probability,
-            "mutationProbability": arguments.evolution_mutation_probability,
-            "failureCost": evolution_failure_cost,
-        }
+    from ksmt_ml.provider_registry import (
+        construct_offline_strategy,
+        make_strategy_contract,
     )
+
+    strategy_contract = make_strategy_contract(arguments, evolution_failure_cost)
     experiment = {
         "strategy": strategy_contract,
         "budget": {
@@ -2388,31 +2351,14 @@ def run_search(arguments: argparse.Namespace) -> dict[str, Any]:
 
     store = FileSearchStore(arguments.run_dir)
     manifest, state, created = store.open_or_create(experiment)
-    strategy: SearchStrategy
-    if arguments.strategy == "random":
-        strategy = RandomSearchStrategy(
-            parameter_space,
-            arguments.seed,
-            mutation_probability=arguments.random_mutation_probability,
-            instance_id=workload["workloadSha256"],
-            evaluation_seed=0,
-            repetition=0,
-            budget=None,
-        )
-    else:
-        strategy = EvolutionSearchStrategy(
-            parameter_space,
-            arguments.seed,
-            population_size=arguments.population_size,
-            elite_fraction=arguments.elite_fraction,
-            initial_mutation_probability=arguments.evolution_initial_mutation_probability,
-            mutation_probability=arguments.evolution_mutation_probability,
-            failure_cost=evolution_failure_cost,
-            instance_id=workload["workloadSha256"],
-            evaluation_seed=0,
-            repetition=0,
-            budget=None,
-        )
+    strategy: SearchStrategy = construct_offline_strategy(
+        manifest["experiment"]["strategy"],
+        parameter_space,
+        instance_id=workload["workloadSha256"],
+        evaluation_seed=0,
+        repetition=0,
+        budget=None,
+    )
     if state["strategyState"] is not None:
         strategy.restore(state["strategyState"])
     else:

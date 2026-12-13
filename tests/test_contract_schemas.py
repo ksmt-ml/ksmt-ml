@@ -1,3 +1,4 @@
+import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -40,6 +41,97 @@ class ContractSchemaTest(unittest.TestCase):
             schema["$defs"]["constraint"]["properties"]["kind"]["const"],
             "forbid",
         )
+
+    def test_offline_search_contracts_have_v0_and_v1_schemas(self) -> None:
+        expected = {
+            "cvc5-search-manifest-v0.schema.json": "cvc5-search-manifest-v0",
+            "cvc5-search-state-v0.schema.json": "cvc5-search-state-v0",
+            "cvc5-search-manifest-v1.schema.json": "cvc5-search-manifest-v1",
+            "cvc5-search-state-v1.schema.json": "cvc5-search-state-v1",
+        }
+
+        for name, version in expected.items():
+            with self.subTest(name=name):
+                schema = self.load_schema(name)
+                self.assertEqual(schema["$id"], f"https://ksmt.io/schemas/{name}")
+                self.assertEqual(schema["properties"]["schemaVersion"]["const"], version)
+
+    def test_offline_search_v1_manifest_adds_mcts(self) -> None:
+        v0 = self.load_schema("cvc5-search-manifest-v0.schema.json")
+        v1 = self.load_schema("cvc5-search-manifest-v1.schema.json")
+        v0["$id"] = v0["$id"].replace("-v0.schema.json", "-v1.schema.json")
+        v0["properties"]["schemaVersion"]["const"] = "cvc5-search-manifest-v1"
+        v0_variants = v0["properties"]["experiment"]["properties"].pop("strategy")[
+            "oneOf"
+        ]
+        v1_variants = v1["properties"]["experiment"]["properties"].pop("strategy")[
+            "oneOf"
+        ]
+
+        self.assertEqual(v1_variants[:2], v0_variants)
+        self.assertEqual(len(v1_variants), 3)
+        mcts = v1_variants[2]
+        self.assertEqual(mcts["properties"]["name"]["const"], "mcts-v0")
+        self.assertEqual(
+            mcts["properties"]["samplingPolicy"]["const"],
+            "progressive-widening-mcts-v0",
+        )
+        self.assertEqual(
+            mcts["required"],
+            [
+                "name",
+                "seed",
+                "samplingPolicy",
+                "explorationWeight",
+                "rolloutMutationProbability",
+                "failureCost",
+            ],
+        )
+        self.assertEqual(v1, v0)
+
+    def test_offline_search_v1_state_adds_mcts(self) -> None:
+        v0 = self.load_schema("cvc5-search-state-v0.schema.json")
+        v1 = self.load_schema("cvc5-search-state-v1.schema.json")
+        v0["$id"] = v0["$id"].replace("-v0.schema.json", "-v1.schema.json")
+        v0["properties"]["schemaVersion"]["const"] = "cvc5-search-state-v1"
+        v0_variants = v0["properties"].pop("strategyState")["oneOf"]
+        v1_variants = v1["properties"].pop("strategyState")["oneOf"]
+        mcts = v1["$defs"].pop("mctsStrategyState")
+        mcts_tree_node = v1["$defs"].pop("mctsTreeNode")
+        mcts_path_step = v1["$defs"].pop("mctsPathStep")
+
+        self.assertEqual(v1_variants[:2], v0_variants[:2])
+        self.assertEqual(v1_variants[2], {"$ref": "#/$defs/mctsStrategyState"})
+        self.assertEqual(v1_variants[3], v0_variants[2])
+        self.assertEqual(
+            mcts["properties"]["schemaVersion"]["const"], "cvc5-mcts-state-v0"
+        )
+        self.assertEqual(mcts["properties"]["tree"]["$ref"], "#/$defs/mctsTreeNode")
+        self.assertEqual(
+            mcts_tree_node["properties"]["children"]["items"]["$ref"],
+            "#/$defs/mctsTreeNode",
+        )
+        pending = mcts["properties"]["pendingProposals"]["items"]
+        self.assertEqual(
+            pending["required"],
+            ["requestId", "proposalIndex", "candidate", "path", "expandedIndex"],
+        )
+        self.assertEqual(
+            pending["properties"]["path"]["items"]["$ref"],
+            "#/$defs/mctsPathStep",
+        )
+        self.assertEqual(v1, v0)
+
+    def test_offline_search_v0_schema_fixtures_are_unchanged(self) -> None:
+        expected = {
+            "cvc5-search-manifest-v0.schema.json": "95bc665ce3bced16399e3c2b441e3d6974c19b0918599d76b7bd75e267632f1e",
+            "cvc5-search-state-v0.schema.json": "17cbe369fbb3d334af266d519f0f5248a7a2189240fba51f6a0668673c7f9eac",
+        }
+
+        for name, digest in expected.items():
+            with self.subTest(name=name):
+                content = (ROOT / "schemas" / name).read_bytes()
+                self.assertEqual(hashlib.sha256(content).hexdigest(), digest)
 
     def test_smac_persistence_contracts_remain_v0(self) -> None:
         expected = {

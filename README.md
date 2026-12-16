@@ -8,7 +8,9 @@ Two provider artifacts are planned:
 
 1. a versioned ONNX bundle for one-shot inference from KSolverProfile;
 2. a separately deployable Python search worker providing Random Search,
-   evolutionary search, and SMAC through the tuner worker protocol.
+   evolutionary search, SMAC, and — on the `feature/additional-search-providers`
+   branch — ParamILS, TPE, MCTS, and MAP-Elites through the tuner worker
+   protocol.
 
 This repository owns provider schemas, handoff documentation, and the
 experimental evaluator, search, persistence, and campaign implementations.
@@ -30,7 +32,7 @@ and ONNX bundle packaging are planned.
 
     ksmt-ml
         ONNX bundle producer
-        Python RS / ES / SMAC worker producer
+        Python search worker producer (RS / ES / SMAC + new providers)
         experiments, evidence, and conformance fixtures
 
 The application applies an accepted configuration only while constructing a
@@ -96,7 +98,7 @@ application:
     application evaluator -> TELL observation
     search worker -> next proposal or RESULT
 
-The canonical cvc5-search-worker-v0 protocol is owned by ksmt-ml-tuner. The
+The canonical worker protocol is owned by ksmt-ml-tuner. The
 worker owns algorithm state and proposal selection. The tuner host remains
 authoritative for budgets, cancellation, process isolation, correctness,
 artifacts, validation, and fallback.
@@ -104,6 +106,15 @@ artifacts, validation, and fallback.
 The worker reuses the RS, ES, and SMAC strategies and receives observations
 from the host. It serves fresh serial sessions with one whole-workload
 instance, one repetition and a finite trial limit.
+
+The `feature/additional-search-providers` branch adds the `paramils-v0`,
+`tpe-v0`, `mcts-v0`, and `map-elites-v0` strategies and extends the worker
+protocol to `cvc5-search-worker-v1`. The tuner host on `main` still speaks
+`cvc5-search-worker-v0` and supports only the three original algorithms end
+to end: JVM-side `v1` negotiation, the matching `Cvc5SearchAlgorithmConfig`
+types, and the seven-algorithm smoke remain open. Until then, exercise the new
+providers through the offline `ksmt_ml.tuning` CLI and the Python worker, not
+through the JVM path.
 
 For runs whose result will be applied to a fresh TSA analysis, derive the
 live parameter space with `python -m ksmt_ml.parameter_space tsa-live`.

@@ -13,3 +13,6 @@ data/processed/
 artifacts/
 models/
 /experiments/
+
+# Личные планы, только локально
+/atarasevich_plans.md

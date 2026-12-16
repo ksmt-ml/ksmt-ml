@@ -20,6 +20,11 @@ source-tree worker из `main`, JSON Lines protocol и применение ре
 TSA JVM, используйте [worker smoke guide](worker-smoke-quickstart-ru.md).
 Общая карта находится в [project-mental-model-ru.md](project-mental-model-ru.md).
 
+Campaign runner сравнивает `random/evolution/smac`. Новые провайдеры
+(`paramils-v0`, `tpe-v0`, `mcts-v0`, `map-elites-v0`) запускаются через offline
+CLI `ksmt_ml.tuning` и сравнительный пилот — см.
+[provider-search-pilot-runbook-ru.md](provider-search-pilot-runbook-ru.md).
+
 Полный протокол и правила claim-bearing экспериментов:
 [demo-end-to-end-ru.md](demo-end-to-end-ru.md).
 
@@ -44,8 +49,11 @@ cd ksmt-ml
 `tsa@a1135ff`. Для воспроизводимого эксперимента зафиксируйте фактические SHA всех
 checkout.
 
-Нужны JDK 17 или 21, Python 3.12, Bash 4+, GNU Make, `jq`, GNU `timeout`, а также
-`func` и `fift` из [TON releases](https://github.com/ton-blockchain/ton/releases).
+Нужны JDK 17 или 21 (сборка KSMT/tuner на JDK 21 может падать из-за
+`allWarningsAsErrors`; replay через готовый TSA JAR, наоборот, требует JDK 21 —
+см. [provider runbook](provider-search-pilot-runbook-ru.md)), Python 3.12,
+Bash 4+, GNU Make, `jq`, GNU `timeout`, а также `func` и `fift` из
+[TON releases](https://github.com/ton-blockchain/ton/releases).
 Проверка:
 
 ```bash

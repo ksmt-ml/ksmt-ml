@@ -17,11 +17,21 @@
 Сначала прочитайте [ментальную карту](project-mental-model-ru.md), если эти уровни
 пока смешиваются.
 
+На ветке `feature/additional-search-providers` Python worker уже знает семь
+алгоритмов и говорит на `cvc5-search-worker-v1`, а JVM host из
+`ksmt-ml-tuner@main` — только `v0` с тремя алгоритмами. Этот smoke проверяет
+контур трёх оригинальных алгоритмов; семиалгоритмный smoke появится вместе с
+JVM-поддержкой `v1`. Сравнение семи провайдеров на replay-профилях описано в
+[provider runbook](provider-search-pilot-runbook-ru.md).
+
 ## 1. Подготовить чистый workspace
 
 Нужны Git, JDK 17, Python 3.12, GNU Make и `jq`. Не используйте JDK 21 для этой
 воспроизводимой конфигурации: у проверенного KSMT включён `allWarningsAsErrors`,
-который на JDK 21 останавливает сборку на deprecation warnings.
+который на JDK 21 останавливает сборку на deprecation warnings. Это ограничение
+сборки KSMT/tuner из исходников и не противоречит требованию JDK 21 в
+[provider runbook](provider-search-pilot-runbook-ru.md): там replay выполняется
+через уже собранный TSA JAR, использующий API Java 21.
 
 Команды создают новый каталог и не меняют существующие checkout:
 

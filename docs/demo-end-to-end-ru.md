@@ -15,6 +15,11 @@ TSA workload
 Контур предназначен для экспериментов и сверки production-реализаций. Скрипты,
 Python-модули, run history и прямой запуск TSA не являются production API.
 
+Campaign runner на этой ветке сравнивает `random/evolution/smac`; дополнительные
+провайдеры (`paramils-v0`, `tpe-v0`, `mcts-v0`, `map-elites-v0`) сравниваются
+отдельным пилотом — см.
+[provider-search-pilot-runbook-ru.md](provider-search-pilot-runbook-ru.md).
+
 ## 1. Подготовка checkout
 
 Четыре репозитория должны лежать рядом:

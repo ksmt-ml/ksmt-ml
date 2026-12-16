@@ -1,5 +1,15 @@
 # Additional cvc5 Search Providers Design
 
+> **Implementation status (2026-12-16).** Python strategies, registry, and the
+> offline `v1` manifest/state schemas are implemented and committed. The worker
+> `v1` wiring, CLI strategy names, and worker tests exist in the working tree
+> but are not committed yet. The JVM side is not implemented: the tuner host
+> still speaks `cvc5-search-worker-v0`, and
+> `cvc5-search-worker-message-v1.schema.json` exists only as an untracked file
+> in the tuner worktree. The real smoke still runs the three original
+> algorithms. This document describes the design, not the current repository
+> state.
+
 ## Intent
 
 Expand the existing search-provider zoo with four algorithms that propose candidates through fundamentally different mechanisms. The current Random Search, Evolution Search, and SMAC3 providers remain available with their existing algorithm identifiers and defaults.

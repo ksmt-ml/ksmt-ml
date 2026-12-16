@@ -1,7 +1,8 @@
 
 Этот документ — точка входа для человека, который хочет понять проект перед
-запуском или изменением кода. Статус соответствует `ksmt-ml@7575ba8` и связанным
-с ним ревизиям; точные проверенные revision для smoke указаны в отдельном guide.
+запуском или изменением кода. Статус описывает ветку
+`feature/additional-search-providers` по состоянию на 2026-12-16; точные
+проверенные revision для smoke указаны в отдельном guide.
 
 ## За одну минуту
 
@@ -18,8 +19,10 @@
 
 Два важных уточнения:
 
-- проект не ограничен эволюционными алгоритмами: Random Search, ES и SMAC служат
-  разными способами поиска, а **SMAC сам использует ML — Random Forest**;
+- проект не ограничен эволюционными алгоритмами: Random Search, ES, SMAC
+  (**сам использует ML — Random Forest**), ParamILS (итеративный локальный
+  поиск), TPE (отношение плотностей good/bad), MCTS (планирование на дереве)
+  и MAP-Elites (quality-diversity архив) — разные способы поиска;
 - инфраструктура во многом работает, но «осталось только исследовать алгоритмы»
   неверно: ещё нужны сквозное доказательство пользы, packaging, изоляция и resume.
 
@@ -41,6 +44,7 @@ flowchart LR
     Search --> RS["Random Search<br/>обязательный baseline"]
     Search --> ES["Evolutionary Search<br/>эволюция распределения кандидатов"]
     Search --> SMAC["SMAC<br/>Random Forest + acquisition"]
+    Search --> NEW["ParamILS / TPE / MCTS / MAP-Elites<br/>добавлены в feature-ветке"]
     Search --> LLM["LLM / агенты<br/>экспериментальные варианты"]
 
     Inference --> Future["ONNX bundle<br/>пока не создан"]
@@ -48,6 +52,7 @@ flowchart LR
     RS --> Candidate["Candidate configuration"]
     ES --> Candidate
     SMAC --> Candidate
+    NEW --> Candidate
     LLM --> Candidate
     Future --> Candidate
 
@@ -57,8 +62,10 @@ flowchart LR
     Evidence --> Fresh["Fresh solver / fresh TSA"]
 ```
 
-Random Search и ES не обучают модель стоимости. SMAC обучает surrogate внутри
-поиска, но всё равно измеряет каждого принятого кандидата на реальном солвере.
+Random Search, ES, ParamILS и MAP-Elites не обучают модель стоимости. SMAC
+обучает surrogate внутри поиска, TPE оценивает отношения плотностей good/bad по
+наблюдениям, MCTS планирует роллауты на дереве, но все семь — search providers:
+каждый принятый кандидат измеряется на реальном солвере.
 Inference provider — отдельный способ получить конфигурацию, а не обязательная
 конечная стадия search.
 
@@ -71,7 +78,7 @@ flowchart LR
     App["TSA или другое приложение<br/>workload, запуск, correctness, артефакты"]
     KSMT["KSMT<br/>KSolverProfile и observation-only profiling"]
     Tuner["ksmt-ml-tuner<br/>JVM API, budget, lifecycle,<br/>validation, fallback, worker host"]
-    ML["ksmt-ml<br/>RS / ES / SMAC worker,<br/>эксперименты, datasets, evidence"]
+    ML["ksmt-ml<br/>Search worker (7 стратегий),<br/>эксперименты, datasets, evidence"]
     Solver["cvc5<br/>реальные измерения"]
 
     App --> KSMT
@@ -84,7 +91,7 @@ flowchart LR
 | Репозиторий | Владеет | Не должен владеть |
 |---|---|---|
 | `ksmt` | Контрактом и записью профиля инкрементальной solver-сессии | Выбором конфигурации и прикладным запуском |
-| `tsa` | Workload, capture, replay evaluator, полным анализом и его результатами | Алгоритмами RS/ES/SMAC |
+| `tsa` | Workload, capture, replay evaluator, полным анализом и его результатами | Алгоритмами поиска (RS/ES/SMAC и новыми) |
 | `ksmt-ml-tuner` | JVM-границей, протоколом, бюджетом, отменой, валидацией и fallback | Обучением моделей и прикладной correctness-политикой |
 | `ksmt-ml` | Search worker, экспериментальными campaigns, обучающими данными и evidence | Публичным JVM API приложения |
 
@@ -133,7 +140,7 @@ Worker выбирает следующего кандидата, но не уп�
 | Что получает | Workload instances и parameter space | Один совместимый solver profile |
 | Что происходит во время применения | Несколько реальных evaluations | Один заранее обученный inference |
 | Стоимость | Высокая, зависит от budget | Низкая после офлайн-обучения |
-| Текущее состояние | Source-tree worker и TSA smoke работают | Только контракты и stubs |
+| Текущее состояние | Source-tree worker знает 7 стратегий (protocol v1); TSA smoke и JVM host пока только v0 с тремя алгоритмами | Только контракты и stubs |
 | Главный риск | Поиск не окупается или не переносится | Модель не обобщается на новые группы |
 | Нужен ли ONNX | Нет | Да, для запланированного bundle |
 
@@ -157,9 +164,10 @@ flowchart TB
 | Уровень | Текущий вывод |
 |---|---|
 | Unit / contract | Проверяются в репозиторных checks |
-| Cross-repository smoke | Работает: RS/ES/SMAC и fresh-JVM применение |
+| Cross-repository smoke | Работает: RS/ES/SMAC и fresh-JVM применение (JVM host пока v0) |
 | Первый holdout replay | Завершён; ни один кандидат не прошёл gain gate |
 | Multi-seed | Общего ускорения нет; один finalist отклонён из-за wrong answers |
+| Provider-пилот 7×3×50 и 7×5×100 (replay-level, 12–13.12.2026) | H1 (улучшение над Random ≥5%) пройден у MCTS (+8.4%) и SMAC (+39.4%); H2: положительный перенос только у MCTS (1.01, маргинально), SMAC dev-выигрыш не перенёс |
 | Phase 3D | **Не выполнена** |
 | Release | Standalone packaging, полная изоляция и resume ещё открыты |
 
@@ -189,6 +197,8 @@ flowchart TB
 ### Параллельно закрыть engineering gap
 
 - standalone worker distribution и воспроизводимый dependency lock;
+- JVM-поддержку `cvc5-search-worker-v1` (negotiation, конфиги новых алгоритмов)
+  и расширение real smoke до семи алгоритмов;
 - зелёный cross-repository CI;
 - жёсткую изоляцию native evaluator;
 - checkpoint/resume;
@@ -209,6 +219,8 @@ ONNX и проверять его против default, best fixed и search. О
   [demo-end-to-end-quickstart-ru.md](demo-end-to-end-quickstart-ru.md).
 - **Подготовить доказательный multi-seed эксперимент:**
   [next-multi-seed-experiment-runbook-ru.md](next-multi-seed-experiment-runbook-ru.md).
+- **Сравнить семь search-провайдеров на replay-профилях:**
+  [provider-search-pilot-runbook-ru.md](provider-search-pilot-runbook-ru.md).
 - **Проверить roadmap и exit criteria:** [PROJECT_PLAN.md](../PROJECT_PLAN.md).
 - **Посмотреть замороженные результаты:**
   [индекс экспериментов в `main`](https://github.com/ksmt-ml/ksmt-ml/blob/main/docs/experiments/README.md).

@@ -1,0 +1,471 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ksmt.io/schemas/cvc5-search-state-v1.schema.json",
+  "title": "cvc5 offline search checkpoint",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "runId",
+    "status",
+    "activeWallTimeNanos",
+    "actualEvaluationCount",
+    "completedTrialCount",
+    "cacheHitCount",
+    "duplicateCount",
+    "seenCandidateIds",
+    "pendingTrial",
+    "incumbent",
+    "stopReason",
+    "strategyState",
+    "updatedAtEpochMillis"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "cvc5-search-state-v1" },
+    "runId": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["RUNNING", "INTERRUPTED", "FINISHED"] },
+    "activeWallTimeNanos": { "type": "integer", "minimum": 0 },
+    "actualEvaluationCount": { "type": "integer", "minimum": 0 },
+    "completedTrialCount": { "type": "integer", "minimum": 0 },
+    "cacheHitCount": { "type": "integer", "minimum": 0 },
+    "duplicateCount": { "type": "integer", "minimum": 0 },
+    "seenCandidateIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "pendingTrial": {
+      "oneOf": [{ "$ref": "#/$defs/pendingTrial" }, { "type": "null" }]
+    },
+    "incumbent": {
+      "oneOf": [{ "$ref": "#/$defs/incumbent" }, { "type": "null" }]
+    },
+    "stopReason": { "type": ["string", "null"] },
+    "strategyState": {
+      "oneOf": [
+        { "$ref": "#/$defs/randomStrategyState" },
+        { "$ref": "#/$defs/evolutionStrategyState" },
+        { "$ref": "#/$defs/paramilsStrategyState" },
+        { "$ref": "#/$defs/tpeStrategyState" },
+        { "$ref": "#/$defs/mctsStrategyState" },
+        { "$ref": "#/$defs/mapElitesStrategyState" },
+        { "type": "null" }
+      ]
+    },
+    "updatedAtEpochMillis": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "pendingTrial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trialId",
+        "requestId",
+        "proposalIndex",
+        "candidate",
+        "instanceId",
+        "evaluationSeed",
+        "repetition",
+        "budget",
+        "cacheKey",
+        "evaluationIdentity",
+        "proposedAtEpochMillis"
+      ],
+      "properties": {
+        "trialId": { "type": "string", "minLength": 1 },
+        "requestId": { "type": "string", "minLength": 1 },
+        "proposalIndex": { "type": "integer", "minimum": 0 },
+        "candidate": { "type": "object" },
+        "instanceId": { "type": "string", "minLength": 1 },
+        "evaluationSeed": { "type": "integer" },
+        "repetition": { "type": "integer", "minimum": 0 },
+        "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "cacheKey": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "evaluationIdentity": { "type": "object" },
+        "proposedAtEpochMillis": { "type": "integer", "minimum": 0 },
+        "attemptState": { "enum": ["RUNNING", "INTERRUPTED", "RECOVERED"] },
+        "attemptStartedAtEpochMillis": { "type": "integer", "minimum": 0 },
+        "attemptLastHeartbeatEpochMillis": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "incumbent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidateId", "cost", "trialId"],
+      "properties": {
+        "candidateId": { "type": "string", "minLength": 1 },
+        "cost": { "type": "number", "minimum": 0 },
+        "trialId": { "type": "string", "minLength": 1 }
+      }
+    },
+    "randomStrategyState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "strategy",
+        "seed",
+        "samplingPolicy",
+        "mutationProbability",
+        "parameterSpaceSha256",
+        "instanceId",
+        "evaluationSeed",
+        "repetition",
+        "budget",
+        "nextProposalIndex",
+        "observationCount"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "cvc5-random-search-state-v0" },
+        "strategy": { "const": "random-search-v0" },
+        "seed": { "type": "integer" },
+        "samplingPolicy": { "const": "independent-default-mutation-v0" },
+        "mutationProbability": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "parameterSpaceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "instanceId": { "type": "string", "minLength": 1 },
+        "evaluationSeed": { "type": "integer" },
+        "repetition": { "type": "integer", "minimum": 0 },
+        "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "nextProposalIndex": { "type": "integer", "minimum": 0 },
+        "observationCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "paramilsStrategyState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion", "strategy", "seed", "samplingPolicy",
+        "neighborhoodSamples", "perturbationSize", "restartProbability",
+        "failureCost", "parameterSpaceSha256", "instanceId", "evaluationSeed",
+        "repetition", "budget", "centre", "bestCost", "phase", "phaseKind",
+        "localSampleCount", "nextProposalIndex", "observationCount",
+        "pendingProposals"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "cvc5-paramils-state-v0" },
+        "strategy": { "const": "paramils-v0" },
+        "seed": { "type": "integer" },
+        "samplingPolicy": { "const": "iterated-local-search-v0" },
+        "neighborhoodSamples": { "type": "integer", "minimum": 1 },
+        "perturbationSize": { "type": "integer", "minimum": 1 },
+        "restartProbability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "failureCost": { "type": "number", "exclusiveMinimum": 0 },
+        "parameterSpaceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "instanceId": { "type": "string", "minLength": 1 },
+        "evaluationSeed": { "type": "integer" },
+        "repetition": { "type": "integer", "minimum": 0 },
+        "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "centre": { "$ref": "#/$defs/candidate" },
+        "bestCost": {
+          "oneOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+        },
+        "phase": { "type": "integer", "minimum": 0 },
+        "phaseKind": { "enum": ["initial", "local", "perturbation", "restart"] },
+        "localSampleCount": { "type": "integer", "minimum": 0 },
+        "nextProposalIndex": { "type": "integer", "minimum": 0 },
+        "observationCount": { "type": "integer", "minimum": 0 },
+        "pendingProposals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["requestId", "proposalIndex", "candidate", "phaseKind"],
+            "properties": {
+              "requestId": { "type": "string", "minLength": 1 },
+              "proposalIndex": { "type": "integer", "minimum": 0 },
+              "candidate": { "$ref": "#/$defs/candidate" },
+              "phaseKind": { "enum": ["initial", "local", "perturbation", "restart"] }
+            }
+          }
+        }
+      }
+    },
+    "tpeStrategyState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion", "strategy", "seed", "samplingPolicy",
+        "initialTrials", "gamma", "candidateSamples", "failureCost",
+        "parameterSpaceSha256", "instanceId", "evaluationSeed", "repetition",
+        "budget", "nextProposalIndex", "observationCount", "observations",
+        "pendingProposals"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "cvc5-tpe-state-v0" },
+        "strategy": { "const": "tpe-v0" },
+        "seed": { "type": "integer" },
+        "samplingPolicy": { "const": "conditional-factorized-tpe-v0" },
+        "initialTrials": { "type": "integer", "minimum": 1 },
+        "gamma": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "candidateSamples": { "type": "integer", "minimum": 1 },
+        "failureCost": { "type": "number", "exclusiveMinimum": 0 },
+        "parameterSpaceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "instanceId": { "type": "string", "minLength": 1 },
+        "evaluationSeed": { "type": "integer" },
+        "repetition": { "type": "integer", "minimum": 0 },
+        "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "nextProposalIndex": { "type": "integer", "minimum": 0 },
+        "observationCount": { "type": "integer", "minimum": 0 },
+        "observations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["candidate", "cost", "status", "correctness"],
+            "properties": {
+              "candidate": { "$ref": "#/$defs/candidate" },
+              "cost": { "type": "number", "minimum": 0 },
+              "status": { "type": "string", "minLength": 1 },
+              "correctness": { "enum": ["CORRECT", "INCORRECT", "NOT_ESTABLISHED"] }
+            }
+          }
+        },
+        "pendingProposals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["requestId", "proposalIndex", "candidate"],
+            "properties": {
+              "requestId": { "type": "string", "minLength": 1 },
+              "proposalIndex": { "type": "integer", "minimum": 0 },
+              "candidate": { "$ref": "#/$defs/candidate" }
+            }
+          }
+        }
+      }
+    },
+    "mctsStrategyState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion", "strategy", "seed", "samplingPolicy",
+        "explorationWeight", "rolloutMutationProbability", "failureCost",
+        "parameterSpaceSha256", "instanceId", "evaluationSeed", "repetition",
+        "budget", "tree", "nextProposalIndex", "observationCount",
+        "rolloutCounter", "pendingProposals"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "cvc5-mcts-state-v0" },
+        "strategy": { "const": "mcts-v0" },
+        "seed": { "type": "integer" },
+        "samplingPolicy": { "const": "progressive-widening-mcts-v0" },
+        "explorationWeight": { "type": "number", "minimum": 0 },
+        "rolloutMutationProbability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "failureCost": { "type": "number", "exclusiveMinimum": 0 },
+        "parameterSpaceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "instanceId": { "type": "string", "minLength": 1 },
+        "evaluationSeed": { "type": "integer" },
+        "repetition": { "type": "integer", "minimum": 0 },
+        "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "tree": { "$ref": "#/$defs/mctsTreeNode" },
+        "nextProposalIndex": { "type": "integer", "minimum": 0 },
+        "observationCount": { "type": "integer", "minimum": 0 },
+        "rolloutCounter": { "type": "integer", "minimum": 0 },
+        "pendingProposals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "requestId", "proposalIndex", "candidate", "path", "expandedIndex"
+            ],
+            "properties": {
+              "requestId": { "type": "string", "minLength": 1 },
+              "proposalIndex": { "type": "integer", "minimum": 0 },
+              "candidate": { "$ref": "#/$defs/candidate" },
+              "path": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/mctsPathStep" }
+              },
+              "expandedIndex": {
+                "oneOf": [
+                  { "type": "integer", "minimum": 0 },
+                  { "type": "null" }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "mctsTreeNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["option", "value", "visitCount", "totalReward", "children"],
+      "properties": {
+        "option": { "type": ["string", "null"], "minLength": 1 },
+        "value": { "type": ["string", "number", "boolean", "null"] },
+        "visitCount": { "type": "integer", "minimum": 0 },
+        "totalReward": { "type": "number" },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/mctsTreeNode" }
+        },
+        "untriedValues": {
+          "oneOf": [
+            {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": ["string", "number", "boolean", "null"] }
+            },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "mctsPathStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["option", "value"],
+      "properties": {
+        "option": { "type": "string", "minLength": 1 },
+        "value": { "type": ["string", "number", "boolean", "null"] }
+      }
+    },
+    "mapElitesStrategyState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion", "strategy", "seed", "samplingPolicy",
+        "initialPopulation", "mutationProbability", "descriptorOptions",
+        "sparsityCap", "parameterSpaceSha256", "instanceId", "evaluationSeed",
+        "repetition", "budget", "nextProposalIndex", "observationCount",
+        "archive", "pendingProposals"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "cvc5-map-elites-state-v0" },
+        "strategy": { "const": "map-elites-v0" },
+        "seed": { "type": "integer" },
+        "samplingPolicy": { "const": "configuration-quality-diversity-v0" },
+        "initialPopulation": { "type": "integer", "minimum": 1 },
+        "mutationProbability": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "descriptorOptions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "sparsityCap": { "type": "integer", "minimum": 1 },
+        "parameterSpaceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "instanceId": { "type": "string", "minLength": 1 },
+        "evaluationSeed": { "type": "integer" },
+        "repetition": { "type": "integer", "minimum": 0 },
+        "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "nextProposalIndex": { "type": "integer", "minimum": 0 },
+        "observationCount": { "type": "integer", "minimum": 0 },
+        "archive": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sparsity", "descriptorValues", "candidate", "cost"],
+            "properties": {
+              "sparsity": { "type": "integer", "minimum": 0 },
+              "descriptorValues": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "candidate": { "$ref": "#/$defs/candidate" },
+              "cost": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "pendingProposals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["requestId", "proposalIndex", "candidate"],
+            "properties": {
+              "requestId": { "type": "string", "minLength": 1 },
+              "proposalIndex": { "type": "integer", "minimum": 0 },
+              "candidate": { "$ref": "#/$defs/candidate" }
+            }
+          }
+        }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "required": ["schemaVersion", "candidateId", "parameterSpaceId", "targetSolver", "options"],
+      "properties": {
+        "schemaVersion": { "const": "cvc5-replay-candidate-v0" },
+        "candidateId": { "type": "string", "minLength": 1 },
+        "parameterSpaceId": { "type": "string", "minLength": 1 },
+        "targetSolver": { "const": "cvc5" },
+        "options": { "type": "object" }
+      }
+    },
+    "evolutionStrategyState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion", "strategy", "seed", "samplingPolicy",
+        "populationSize", "eliteFraction", "initialMutationProbability",
+        "mutationProbability", "failureCost", "parameterSpaceSha256",
+        "instanceId", "evaluationSeed", "repetition", "budget", "generation",
+        "nextProposalIndex", "observationCount", "parents",
+        "generationObservations", "pendingProposals"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "cvc5-evolution-search-state-v0" },
+        "strategy": { "const": "evolution-search-v0" },
+        "seed": { "type": "integer" },
+        "samplingPolicy": { "const": "domain-aware-elitist-mutation-v0" },
+        "populationSize": { "type": "integer", "minimum": 2 },
+        "eliteFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "initialMutationProbability": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "mutationProbability": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "failureCost": { "type": "number", "exclusiveMinimum": 0 },
+        "parameterSpaceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "instanceId": { "type": "string", "minLength": 1 },
+        "evaluationSeed": { "type": "integer" },
+        "repetition": { "type": "integer", "minimum": 0 },
+        "budget": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "generation": { "type": "integer", "minimum": 0 },
+        "nextProposalIndex": { "type": "integer", "minimum": 0 },
+        "observationCount": { "type": "integer", "minimum": 0 },
+        "parents": { "type": "array", "items": { "$ref": "#/$defs/candidate" } },
+        "generationObservations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["candidate", "cost", "status", "correctness"],
+            "properties": {
+              "candidate": { "$ref": "#/$defs/candidate" },
+              "cost": { "type": "number", "minimum": 0 },
+              "status": { "type": "string", "minLength": 1 },
+              "correctness": { "enum": ["CORRECT", "INCORRECT", "NOT_ESTABLISHED"] }
+            }
+          }
+        },
+        "pendingProposals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["requestId", "candidate"],
+            "properties": {
+              "requestId": { "type": "string", "minLength": 1 },
+              "candidate": { "$ref": "#/$defs/candidate" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

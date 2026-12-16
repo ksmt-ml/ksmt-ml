@@ -348,6 +348,8 @@ class FileStoreTest(unittest.TestCase):
             store = FileSearchStore(run_directory)
             manifest, state, created = store.open_or_create(experiment)
             self.assertTrue(created)
+            self.assertEqual(manifest["schemaVersion"], "cvc5-search-manifest-v1")
+            self.assertEqual(state["schemaVersion"], "cvc5-search-state-v1")
             store.append_event("EXPERIMENT_CREATED", value=1)
             state["actualEvaluationCount"] = 1
             store.save_state(state)

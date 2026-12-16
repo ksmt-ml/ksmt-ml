@@ -8,7 +8,8 @@ Deliver interchangeable cvc5 tuning providers behind the stable
 `ksmt-ml-tuner` JVM contracts:
 
 1. a budgeted external worker that reuses Random Search, evolutionary search,
-   and SMAC;
+   SMAC, and the ParamILS, TPE, MCTS, and MAP-Elites strategies added on the
+   `feature/additional-search-providers` branch;
 2. an optional pre-trained ONNX bundle for one-shot inference.
 
 `ksmt-ml` owns provider artifacts, experiments, conformance fixtures, and
@@ -19,7 +20,7 @@ facade.
 KSMT profile contract
     -> TSA workload capture and trial evaluation
     -> ksmt-ml-tuner lifecycle, validation, budget, and fallback
-        -> Python RS / ES / SMAC worker
+        -> Python search worker (RS / ES / SMAC + new providers)
         -> or ONNX bundle
 ```
 
@@ -57,12 +58,17 @@ fail closed.
 ## Phase 2 — promote the search worker
 
 Status: RS, ES, and SMAC share a real evaluator in the experimental pipeline;
-protocol packaging and the production host process remain open.
+protocol packaging and the production host process remain open. The
+`feature/additional-search-providers` branch adds ParamILS, TPE, MCTS, and
+MAP-Elites strategies and extends the protocol to
+`cvc5-search-worker-v1`; JVM-side negotiation and the matching tuner
+algorithm configurations are not implemented yet.
 
-Separate the experimental RS, ES, and SMAC algorithms from
+Separate the experimental search algorithms from
 TSA process control and persistence. Package them behind
-`cvc5-search-worker-v0`, using standard input/output only for protocol messages
-and standard error for diagnostics.
+`cvc5-search-worker-v0` (v1 on the additional-providers branch), using
+standard input/output only for protocol messages and standard error for
+diagnostics.
 
 The worker owns proposal selection and optimizer-native state. The tuner host
 remains authoritative for budgets, trial identity, correctness results,
@@ -74,13 +80,20 @@ selected without changing the JVM application API.
 ## Phase 3 — reproducible search evidence
 
 Status: the pilot and multi-seed campaign are complete. The paired holdout
-did not confirm a general speedup, and the correctness gate rejected one finalist.
+did not confirm a general speedup, and the correctness gate rejected one
+finalist. The December 2026 provider comparison (seven providers on replay
+profiles, see `docs/provider-search-pilot-runbook-ru.md`) passed its H1
+improvement gate for MCTS and SMAC against Random Search, but only MCTS
+showed a marginal positive holdout transfer (geometric speedup 1.01); the
+SMAC development gain did not transfer.
 
 Freeze a cvc5-version-specific parameter space, workload groups, correctness
 oracle, objective, seeds, budgets, timeouts, and repetitions. Compare default
 cvc5, deterministic Random Search, evolutionary search, and SMAC under equal
-host-enforced budgets. Keep raw run history outside Git and publish only frozen
-manifests and aggregate evidence.
+host-enforced budgets (the versioned campaign contract currently covers these
+three; the additional feature-branch providers are compared in the
+replay-level pilot described above). Keep raw run history outside Git and
+publish only frozen manifests and aggregate evidence.
 
 Exit criterion: search results are replayable from recorded provenance and no
 retained configuration changes solver correctness.

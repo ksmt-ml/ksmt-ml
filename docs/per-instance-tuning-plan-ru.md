@@ -14,7 +14,9 @@
 tree-based Bayesian optimization. Random Search и категориальная эволюционная
 стратегия нужны как baselines, чтобы измерить пользу интеллектуального поиска.
 
-## Текущее состояние на 2 ноября 2026 года
+## Исторический срез на 2 ноября 2026 года
+
+Позднее завершились [multi-seed кампания и ablation](experiments/README.md).
 
 Replay-часть первого одноконтрактного pilot завершена. На development-нагрузке
 ES и Random Search показали apparent gain около 11%, но на независимом holdout
@@ -631,7 +633,7 @@ SHA-256. Внешний атомарный checkpoint связывает это 
 
 Статус: базовая typed ES реализована и прошла один pilot seed. Общий
 multi-seed workspace, проверка равенства budget, сбор всех seed-финалистов и
-anytime aggregation реализованы; реальные multi-seed запуски ещё не проведены.
+anytime aggregation реализованы. Реальные multi-seed запуски завершены.
 Domain-aware sampling и racing остаются следующими улучшениями алгоритма.
 
 - использовать категориальные распределения;

@@ -135,7 +135,7 @@ tsa_jar="$tsa_root/tsa-cli/build/libs/tsa-cli.jar"
 } | tee "$log"
 
 cd "$tsa_root"
-APPIMAGE_EXTRACT_AND_RUN=1 ./gradlew \
+APPIMAGE_EXTRACT_AND_RUN=1 ../ksmt/gradlew -p . \
   --console=plain \
   -PuseLocalTuningContracts=true \
   :tsa-cli:shadowJar 2>&1 | tee -a "$log"

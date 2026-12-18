@@ -1,4 +1,4 @@
-# End-to-end эксперимент на demo-ветках
+# End-to-end эксперимент с cvc5
 
 Эта инструкция проверяет экспериментальный контур:
 
@@ -27,17 +27,19 @@ blue-project/
   tsa/
 ```
 
-Во всех четырёх репозиториях должна быть выбрана ветка
-`dev/litvinovmitch11/demo`. Из `ksmt-ml` это можно проверить так:
+Возьмите TSA `master` с opt-in cvc5 tuning (PR #3, `24907a1`), KSMT с
+`ksmt-profiling`, tuner с JVM-контрактами и ветку `ksmt-ml` с этим
+экспериментальным контуром. Перед запуском проверьте ревизии:
 
 ```bash
 for repo in ../ksmt ../ksmt-ml-tuner . ../tsa; do
+  git -C "$repo" log -1 --oneline
   git -C "$repo" status --short --branch
 done
 ```
 
 Проверенный набор инструментов: JDK 17, Python 3.12, GNU Make, `jq`, GNU
-`timeout` и Gradle wrapper из TSA. Для SMAC нужны зафиксированные версии из
+`timeout` и Gradle wrapper из KSMT. Для SMAC нужны зафиксированные версии из
 `requirements-search.txt`:
 
 ```bash
@@ -83,8 +85,8 @@ scripts/capture-func-workload-v0.sh \
 
 Скрипт:
 
-- собирает TSA с `-PuseLocalTuningContracts=true`, то есть против соседних
-  demo-checkout KSMT и tuner;
+- собирает TSA через `../ksmt/gradlew -p . -PuseLocalTuningContracts=true`
+  с соседними checkout KSMT и tuner;
 - запускает каждый capture в отдельном JVM;
 - записывает application, integer-blasted и regular-bv профили;
 - принимает dataset только если профили закрыты, replayable и содержат хотя бы
@@ -235,8 +237,8 @@ CONFIRMATION_REPETITIONS=3 \
 
 ## 8. Быстрый smoke-test проводки
 
-Следующие параметры проверяют только совместимость четырёх demo-веток. Они не
-дают статистически осмысленной оценки качества алгоритмов:
+Следующие параметры проверяют совместимость четырёх репозиториев. Для оценки
+качества алгоритмов нужна отдельная кампания с заданным бюджетом:
 
 ```bash
 SEARCH_BUDGET_SECONDS=20 \

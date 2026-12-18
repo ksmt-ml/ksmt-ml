@@ -25,13 +25,13 @@ KSMT profile contract
 
 ## Phase 0 — freeze cross-repository contracts
 
-Status: complete. The contracts are merged in the main/master branches; demo
-branches remain reference implementations and experiment infrastructure.
+Status: complete. The profile, tuner, and TSA contracts are merged in their
+main/master branches.
 
 Finalize and merge the observation-only KSMT profile API, the tuner inference
 and search APIs, the external-worker protocol, and the TSA launch/evaluator
-interfaces. Keep implementations out of those interface commits. Preserve the
-current experiments on `dev/litvinovmitch11/demo` branches as reference material.
+interfaces. Keep implementations out of those interface commits. Preserve
+experiment reports and reproducibility metadata as reference material.
 
 Exit criterion: the four repositories agree on ownership, identifiers,
 lifecycle, cancellation, failure, and fresh-solver semantics without duplicate
@@ -56,10 +56,10 @@ fail closed.
 
 ## Phase 2 — promote the search worker
 
-Status: RS, ES, and SMAC share a real evaluator in the demo implementation;
+Status: RS, ES, and SMAC share a real evaluator in the experimental pipeline;
 protocol packaging and the production host process remain open.
 
-Separate the experimental RS, ES, and SMAC algorithms on the demo branch from
+Separate the experimental RS, ES, and SMAC algorithms from
 TSA process control and persistence. Package them behind
 `cvc5-search-worker-v0`, using standard input/output only for protocol messages
 and standard error for diagnostics.
@@ -73,9 +73,8 @@ selected without changing the JVM application API.
 
 ## Phase 3 — reproducible search evidence
 
-Status: the first claim-bearing pilot is complete, but its performance gate
-failed. The infrastructure is replayable and correctness-safe; generalizable
-speedup has not been established.
+Status: the pilot and multi-seed campaign are complete. The paired holdout
+did not confirm a general speedup, and the correctness gate rejected one finalist.
 
 Freeze a cvc5-version-specific parameter space, workload groups, correctness
 oracle, objective, seeds, budgets, timeouts, and repetitions. Compare default
@@ -88,16 +87,17 @@ retained configuration changes solver correctness.
 
 ### Phase 3A — harden the evidence design
 
-Status: in progress. The v0 workload-corpus and multi-seed campaign manifests,
+Status: complete for the archived evidence. The v0 workload-corpus and multi-seed campaign manifests,
 leakage validation, portable campaign workspace, equal-budget run validation,
 all-seed qualification (including explicit no-feasible-candidate outcomes),
 full-development-workload finalist filtering, multi-seed anytime aggregation,
 randomized paired confirmation, default-control noise path, and grouped
 bootstrap summary are implemented and covered by the repository check.
-Materializing a real corpus, running all configurator seeds, and executing
-sealed confirmation are campaign operations performed outside Git.
+The [frozen campaign report](docs/experiments/README.md) records nine search
+runs, 36 confirmation trials and the completed option-subset ablation.
 
-Before another long search, implement and freeze:
+The evidence design covers the following requirements. The fixed/oracle
+diagnostics and replay-to-full-TSA correlation remain future measurements.
 
 - a manifest of independent workload groups with development, validation, and
   sealed-test partitions;
@@ -115,9 +115,9 @@ drift, selection bias, and a lucky configurator seed.
 Post-confirmation v0 status: the infrastructure passed this gate, but the gain
 hypothesis did not. Random seed 17 was correct and statistically neutral;
 random seed 23 accelerated one workload but produced deterministic wrong
-answers on another. The opened test corpus is now diagnostic. An exhaustive
-option-subset ablation and an earlier correctness screen precede the next
-campaign, which must use a new sealed test corpus.
+answers on another. The opened test corpus is now diagnostic. A completed exhaustive
+ablation isolated the pair of cvc5 options responsible for the wrong answers.
+The guarded parameter space rejects that pair. A future confirmation requires a new sealed test corpus.
 
 ### Phase 3B — qualify cheaper evaluations
 

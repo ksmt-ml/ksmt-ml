@@ -925,6 +925,13 @@ class ExperimentDesignTest(unittest.TestCase):
 
             for seed in (17, 23):
                 run = workspace_root / "runs" / "smac" / f"seed-{seed}"
+                if seed == 17:
+                    manifest_path = run / "manifest.json"
+                    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    profiles = manifest["experiment"]["evaluator"]["workload"]["profiles"]
+                    profiles.append({"profileId": "profile-dev-b"})
+                    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+                    continue
                 events = [
                     json.loads(line)
                     for line in (run / "events.jsonl").read_text(
@@ -952,6 +959,14 @@ class ExperimentDesignTest(unittest.TestCase):
                 [("random", 17)],
             )
             self.assertEqual(len(index["slotResults"]), 6)
+            partial_smac = next(
+                slot for slot in index["slotResults"]
+                if slot["algorithm"] == "smac" and slot["seed"] == 17
+            )
+            self.assertEqual(
+                partial_smac["developmentCoverage"],
+                {"expectedProfileCount": 2, "observedProfileCount": 1, "successfulProfileCount": 1},
+            )
             self.assertEqual(
                 sum(item["status"] == "NO_FEASIBLE_CANDIDATE" for item in index["slotResults"]),
                 5,

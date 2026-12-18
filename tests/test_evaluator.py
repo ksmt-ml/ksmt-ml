@@ -651,12 +651,15 @@ class RunnerTest(unittest.TestCase):
             "candidate-v0",
             [result("candidate-v0", "profile-1")],
         )
-        with mock.patch("ksmt_ml.evaluator.load_json", return_value=replay_report):
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            mock.patch("ksmt_ml.evaluator.load_json", return_value=replay_report),
+        ):
             with mock.patch.object(Path, "is_file", return_value=True):
                 run_replay(
                     tsa_cli_jar=Path("tsa-cli.jar"),
                     candidate=candidate("candidate-v0"),
-                    output_path=Path("report.json"),
+                    output_path=Path(temporary) / "report.json",
                     profiles=[Path("profile.json")],
                     progress_interval_seconds=7,
                 )
@@ -673,11 +676,14 @@ class RunnerTest(unittest.TestCase):
         process = popen.return_value
         process.wait.side_effect = subprocess.TimeoutExpired(["java"], timeout=0.001)
 
-        with self.assertRaisesRegex(ReplayTimeoutError, "trial budget"):
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            self.assertRaisesRegex(ReplayTimeoutError, "trial budget"),
+        ):
             run_replay(
                 tsa_cli_jar=Path("tsa-cli.jar"),
                 candidate=candidate("candidate-v0"),
-                output_path=Path("report.json"),
+                output_path=Path(temporary) / "report.json",
                 profiles=[Path("profile.json")],
                 process_timeout_seconds=0.001,
                 process_heartbeat_interval_seconds=0.001,

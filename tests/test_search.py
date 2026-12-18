@@ -393,10 +393,14 @@ class FileStoreTest(unittest.TestCase):
             self.assertEqual(cached["candidate"]["candidateId"], "candidate-v0")
             self.assertEqual(cached["score"]["reward"], 0.0)
 
-            score_path = Path(temporary) / "cache" / key[:2] / key / "score.json"
-            score_path.write_text(score_path.read_text() + " ")
-            with self.assertRaisesRegex(SearchError, "digest mismatch"):
-                cache.get(key)
+            for file_name in ("score.json", "report.json"):
+                with self.subTest(file_name=file_name):
+                    path = Path(temporary) / "cache" / key[:2] / key / file_name
+                    original = path.read_bytes()
+                    path.write_bytes(original + b" ")
+                    with self.assertRaisesRegex(SearchError, "digest mismatch"):
+                        cache.get(key)
+                    path.write_bytes(original)
 
     def test_reopen_repairs_only_a_truncated_final_event(self):
         with tempfile.TemporaryDirectory() as temporary:

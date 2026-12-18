@@ -230,7 +230,7 @@ if [[ ${REBUILD_TSA_JAR:-0} == 1 ]]; then
   echo "Rebuilding the TSA CLI used by every replay"
   (
     cd "$tsa_root"
-    APPIMAGE_EXTRACT_AND_RUN=1 ./gradlew \
+    APPIMAGE_EXTRACT_AND_RUN=1 ../ksmt/gradlew -p . \
       --console=plain \
       -PuseLocalTuningContracts=true \
       :tsa-cli:shadowJar

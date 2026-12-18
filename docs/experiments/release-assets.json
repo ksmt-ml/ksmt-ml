@@ -1,0 +1,21 @@
+{
+  "releaseTag": "experiment-archive-v0",
+  "assets": [
+    {
+      "experimentId": "historical-smoke-v0",
+      "asset": "historical-smoke-v0.tar.zst",
+      "byteCount": 151102323,
+      "fileCount": 1942,
+      "sha256": "5ef4a78399aa1d41cf95fce31ac73379bb2f6343281740efb44e134f25751a16",
+      "fileManifest": "historical-smoke-v0/FILES.sha256"
+    },
+    {
+      "experimentId": "multi-seed-v0",
+      "asset": "multi-seed-v0.tar.zst",
+      "byteCount": 75802392,
+      "fileCount": 4508,
+      "sha256": "0aeb33937899a5857ff89f50351ef8d33775c74f3b4d8f76040dd78255f56d3e",
+      "fileManifest": "multi-seed-v0/FILES.sha256"
+    }
+  ]
+}

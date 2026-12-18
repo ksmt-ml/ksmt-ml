@@ -18,7 +18,7 @@ class OptionAblationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             parameter_space_path = (
-                ROOT / "configs" / "cvc5-regular-bv-parameter-space-v0.json"
+                ROOT / "docs/experiments/multi-seed-v0/frozen/cvc5-regular-bv-parameter-space-v0.json"
             )
             parameter_space = json.loads(
                 parameter_space_path.read_text(encoding="utf-8")

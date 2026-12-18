@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from ksmt_ml.evaluator import EvaluatorError, normalize_candidate, validate_parameter_space
-from ksmt_ml.parameter_space import singleton_smoke_candidates
+from ksmt_ml.parameter_space import singleton_smoke_candidates, tsa_live_parameter_space
 from ksmt_ml.search import RandomSearchStrategy
 
 
@@ -35,11 +35,43 @@ class FrozenParameterSpaceTest(unittest.TestCase):
         self.assertNotIn("tlimit-per", self.space["options"])
         self.assertNotIn("sat-random-seed", self.space["options"])
 
+    def test_guarded_space_rejects_the_observed_wrong_answer_pair(self):
+        def patch(options):
+            return {
+                "schemaVersion": "cvc5-replay-candidate-v0",
+                "candidateId": "constraint-regression-v0",
+                "parameterSpaceId": self.space["parameterSpaceId"],
+                "targetSolver": "cvc5",
+                "options": options,
+            }
+
+        normalize_candidate(patch({"ee-mode": "central"}), self.space)
+        normalize_candidate(patch({"theoryof-mode": "term"}), self.space)
+        with self.assertRaisesRegex(EvaluatorError, "changed UNSAT to SAT"):
+            normalize_candidate(
+                patch({"ee-mode": "central", "theoryof-mode": "term"}), self.space
+            )
+
     def test_every_singleton_smoke_candidate_is_valid(self):
         candidates = singleton_smoke_candidates(self.space)
         self.assertGreater(len(candidates), len(self.space["options"]))
         for candidate in candidates:
             normalize_candidate(candidate, self.space)
+
+    def test_tsa_live_space_preserves_function_model_defaults_and_replay_space(self):
+        live_space = tsa_live_parameter_space(self.space)
+        self.assertEqual(live_space["parameterSpaceId"], self.space["parameterSpaceId"] + "-tsa-live-v0")
+        self.assertIn("assign-function-values", self.space["options"])
+        self.assertEqual(live_space["constraints"], self.space["constraints"])
+        self.assertNotIn("assign-function-values", live_space["options"])
+        with self.assertRaisesRegex(EvaluatorError, "outside the parameter space"):
+            normalize_candidate({
+                "schemaVersion": "cvc5-replay-candidate-v0",
+                "candidateId": "function-model-regression",
+                "parameterSpaceId": live_space["parameterSpaceId"],
+                "targetSolver": "cvc5",
+                "options": {"assign-function-values": False},
+            }, live_space)
 
     def test_random_search_never_emits_inactive_bv_sat_solver(self):
         strategy = RandomSearchStrategy(self.space, seed=19)

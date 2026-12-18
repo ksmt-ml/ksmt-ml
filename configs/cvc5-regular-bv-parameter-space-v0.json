@@ -4,7 +4,24 @@
   "compatibleSolverVersions": [
     "1.3.4"
   ],
-  "constraints": [],
+  "constraints": [
+    {
+      "kind": "forbid",
+      "reason": "cvc5 1.3.4 reproducibly changed UNSAT to SAT with this pair in TSA replay",
+      "when": {
+        "all": [
+          {
+            "equals": "central",
+            "option": "ee-mode"
+          },
+          {
+            "equals": "term",
+            "option": "theoryof-mode"
+          }
+        ]
+      }
+    }
+  ],
   "inventoryId": "cvc5-1.3.4-runtime-v0",
   "options": {
     "abstract-values": {
@@ -384,7 +401,7 @@
       "kind": "boolean"
     }
   },
-  "parameterSpaceId": "cvc5-1.3.4-regular-bv-wide-v0",
+  "parameterSpaceId": "cvc5-1.3.4-regular-bv-wide-guarded-v0",
   "schemaVersion": "cvc5-parameter-space-v0",
   "targetSolver": "cvc5"
 }

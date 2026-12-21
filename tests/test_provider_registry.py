@@ -5,12 +5,15 @@ import unittest
 from pathlib import Path
 
 from ksmt_ml.evaluator import sha256_json
+from ksmt_ml.map_elites_search import MapElitesSearchStrategy
 from ksmt_ml.mcts_search import MctsSearchStrategy
+from ksmt_ml.paramils_search import ParamIlsSearchStrategy
 from ksmt_ml.provider_registry import (
     construct_offline_strategy,
     make_strategy_contract,
     validate_strategy_checkpoint,
 )
+from ksmt_ml.tpe_search import TpeSearchStrategy
 from ksmt_ml.search import (
     EvolutionSearchStrategy,
     FileSearchStore,
@@ -43,11 +46,43 @@ def search_arguments(strategy="random"):
     return _build_parser().parse_args(argv)
 
 
+def paramils_arguments():
+    arguments = search_arguments()
+    arguments.strategy = "paramils"
+    arguments.neighborhood_samples = 32
+    arguments.perturbation_size = 2
+    arguments.restart_probability = 0.01
+    return arguments
+
+
+def tpe_arguments():
+    arguments = search_arguments()
+    arguments.strategy = "tpe"
+    arguments.initial_trials = 8
+    arguments.gamma = 0.25
+    arguments.candidate_samples = 64
+    return arguments
+
+
 def mcts_arguments():
     arguments = search_arguments()
     arguments.strategy = "mcts"
     arguments.exploration_weight = math.sqrt(2.0)
     arguments.rollout_mutation_probability = 0.05
+    return arguments
+
+
+def map_elites_arguments():
+    arguments = search_arguments()
+    arguments.strategy = "map-elites"
+    arguments.map_elites_initial_population = 8
+    arguments.map_elites_mutation_probability = 0.10
+    arguments.map_elites_descriptor_options = [
+        "decision",
+        "solve-bv-as-int",
+        "sat-solver",
+    ]
+    arguments.map_elites_sparsity_cap = 4
     return arguments
 
 
@@ -103,6 +138,92 @@ class ProviderRegistryTest(unittest.TestCase):
             },
         )
 
+    def test_paramils_contract_preserves_fields_and_defaults(self):
+        contract = make_strategy_contract(
+            paramils_arguments(), math.exp(5.0) * 10.0
+        )
+
+        self.assertEqual(
+            contract,
+            {
+                "name": "paramils-v0",
+                "seed": 0,
+                "samplingPolicy": "iterated-local-search-v0",
+                "neighborhoodSamples": 32,
+                "perturbationSize": 2,
+                "restartProbability": 0.01,
+                "failureCost": math.exp(5.0) * 10.0,
+            },
+        )
+
+    def test_registry_constructs_and_validates_paramils(self):
+        contract = make_strategy_contract(
+            paramils_arguments(), math.exp(5.0) * 10.0
+        )
+
+        strategy = construct_offline_strategy(
+            contract, parameter_space(), instance_id="whole-workload-v0"
+        )
+        validate_strategy_checkpoint(strategy.snapshot())
+
+        self.assertIsInstance(strategy, ParamIlsSearchStrategy)
+        self.assertEqual(
+            strategy.ask().candidate,
+            ParamIlsSearchStrategy(parameter_space(), seed=0).ask().candidate,
+        )
+
+    def test_registered_paramils_rejected_duplicate_completes_perturbation(self):
+        arguments = paramils_arguments()
+        arguments.neighborhood_samples = 1
+        arguments.restart_probability = 0.0
+        contract = make_strategy_contract(arguments, math.exp(5.0) * 10.0)
+        strategy = construct_offline_strategy(
+            contract, parameter_space(), instance_id="whole-workload-v0"
+        )
+        initial = strategy.ask()
+        strategy.tell(successful_result(initial))
+        neighbor = strategy.ask()
+        strategy.tell(successful_result(neighbor))
+        duplicate = strategy.ask()
+        self.assertEqual(strategy.snapshot()["phaseKind"], "perturbation")
+
+        strategy.reject(duplicate)
+        state = strategy.snapshot()
+        validate_strategy_checkpoint(state)
+
+        self.assertEqual(state["phaseKind"], "local")
+        self.assertEqual(state["observationCount"], 2)
+
+    def test_tpe_contract_preserves_fields_and_defaults(self):
+        contract = make_strategy_contract(tpe_arguments(), math.exp(5.0) * 10.0)
+
+        self.assertEqual(
+            contract,
+            {
+                "name": "tpe-v0",
+                "seed": 0,
+                "samplingPolicy": "conditional-factorized-tpe-v0",
+                "initialTrials": 8,
+                "gamma": 0.25,
+                "candidateSamples": 64,
+                "failureCost": math.exp(5.0) * 10.0,
+            },
+        )
+
+    def test_registry_constructs_and_validates_tpe(self):
+        contract = make_strategy_contract(tpe_arguments(), math.exp(5.0) * 10.0)
+
+        strategy = construct_offline_strategy(
+            contract, parameter_space(), instance_id="whole-workload-v0"
+        )
+        validate_strategy_checkpoint(strategy.snapshot())
+
+        self.assertIsInstance(strategy, TpeSearchStrategy)
+        self.assertEqual(
+            strategy.ask().candidate,
+            TpeSearchStrategy(parameter_space(), seed=0).ask().candidate,
+        )
+
     def test_mcts_contract_preserves_fields_and_defaults(self):
         contract = make_strategy_contract(mcts_arguments(), math.exp(5.0) * 10.0)
 
@@ -129,6 +250,39 @@ class ProviderRegistryTest(unittest.TestCase):
         self.assertEqual(
             strategy.ask().candidate,
             MctsSearchStrategy(parameter_space(), seed=0).ask().candidate,
+        )
+
+    def test_map_elites_contract_preserves_fields_and_defaults(self):
+        contract = make_strategy_contract(
+            map_elites_arguments(), math.exp(5.0) * 10.0
+        )
+
+        self.assertEqual(
+            contract,
+            {
+                "name": "map-elites-v0",
+                "seed": 0,
+                "samplingPolicy": "configuration-quality-diversity-v0",
+                "initialPopulation": 8,
+                "mutationProbability": 0.10,
+                "descriptorOptions": ["decision", "solve-bv-as-int", "sat-solver"],
+                "sparsityCap": 4,
+            },
+        )
+
+    def test_registry_constructs_and_validates_map_elites(self):
+        contract = make_strategy_contract(
+            map_elites_arguments(), math.exp(5.0) * 10.0
+        )
+        strategy = construct_offline_strategy(
+            contract, parameter_space(), instance_id="whole-workload-v0"
+        )
+        validate_strategy_checkpoint(strategy.snapshot())
+
+        self.assertIsInstance(strategy, MapElitesSearchStrategy)
+        self.assertEqual(
+            strategy.ask().candidate,
+            MapElitesSearchStrategy(parameter_space(), seed=0).ask().candidate,
         )
 
     def test_registry_constructs_existing_strategy_classes_and_sequences(self):
@@ -161,7 +315,6 @@ class ProviderRegistryTest(unittest.TestCase):
         validate_strategy_checkpoint(
             EvolutionSearchStrategy(parameter_space(), seed=0).snapshot()
         )
-        validate_strategy_checkpoint(MctsSearchStrategy(parameter_space(), seed=0).snapshot())
 
         with self.assertRaisesRegex(SearchError, "unsupported strategy"):
             validate_strategy_checkpoint({"strategy": "unknown-v0"})

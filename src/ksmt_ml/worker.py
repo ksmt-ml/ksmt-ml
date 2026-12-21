@@ -9,16 +9,26 @@ from pathlib import Path
 from typing import Any
 
 from ksmt_ml.evaluator import normalize_candidate, validate_parameter_space
+from ksmt_ml.map_elites_search import MapElitesSearchStrategy
+from ksmt_ml.mcts_search import MctsSearchStrategy
+from ksmt_ml.paramils_search import ParamIlsSearchStrategy
 from ksmt_ml.search import EvolutionSearchStrategy, RandomSearchStrategy, TrialResult
 from ksmt_ml.smac_adapter import SmacAskTellStrategy
+from ksmt_ml.tpe_search import TpeSearchStrategy
 
-VERSION = "cvc5-search-worker-v0"
+VERSION = "cvc5-search-worker-v1"
 ALGORITHMS = {
     "random-search-v0": {"mutationProbability"},
     "evolution-search-v0": {
         "populationSize", "eliteFraction", "initialMutationProbability", "mutationProbability",
     },
     "smac3-v0": {"additionalInitialConfigurations"},
+    "paramils-v0": {"neighborhoodSamples", "perturbationSize", "restartProbability"},
+    "tpe-v0": {"initialTrials", "gamma", "candidateSamples"},
+    "mcts-v0": {"explorationWeight", "rolloutMutationProbability"},
+    "map-elites-v0": {
+        "initialPopulation", "mutationProbability", "descriptorOptions", "sparsityCap",
+    },
 }
 NON_RANKABLE = {
     "TIMEOUT", "CRASHED", "INVALID_CONFIGURATION", "WRONG_ANSWER",
@@ -78,6 +88,35 @@ def make_strategy(initial: dict[str, Any]) -> Any:
             population_size=algorithm["populationSize"], elite_fraction=algorithm["eliteFraction"],
             initial_mutation_probability=algorithm["initialMutationProbability"],
             mutation_probability=algorithm["mutationProbability"], failure_cost=policy["failureCost"],
+        )
+    if kind == "paramils-v0":
+        return ParamIlsSearchStrategy(
+            space, seed, instance_id=instance_id,
+            neighborhood_samples=algorithm["neighborhoodSamples"],
+            perturbation_size=algorithm["perturbationSize"],
+            restart_probability=algorithm["restartProbability"],
+            failure_cost=policy["failureCost"],
+        )
+    if kind == "tpe-v0":
+        return TpeSearchStrategy(
+            space, seed, instance_id=instance_id,
+            initial_trials=algorithm["initialTrials"], gamma=algorithm["gamma"],
+            candidate_samples=algorithm["candidateSamples"], failure_cost=policy["failureCost"],
+        )
+    if kind == "mcts-v0":
+        return MctsSearchStrategy(
+            space, seed, instance_id=instance_id,
+            exploration_weight=algorithm["explorationWeight"],
+            rollout_mutation_probability=algorithm["rolloutMutationProbability"],
+            failure_cost=policy["failureCost"],
+        )
+    if kind == "map-elites-v0":
+        return MapElitesSearchStrategy(
+            space, seed, instance_id=instance_id,
+            initial_population=algorithm["initialPopulation"],
+            mutation_probability=algorithm["mutationProbability"],
+            descriptor_options=algorithm["descriptorOptions"],
+            sparsity_cap=algorithm["sparsityCap"],
         )
     return SmacAskTellStrategy.build(
         space, instance_ids=[instance_id], seed=seed, n_trials=limit, repetitions=1,
@@ -163,7 +202,16 @@ def run(session: str) -> None:
                 timeout_cost = initial["evaluationPolicy"]["timeoutCost"]
                 if isinstance(strategy, SmacAskTellStrategy):
                     strategy.tell(observation, timeout_cost=timeout_cost)
-                elif isinstance(strategy, EvolutionSearchStrategy):
+                elif isinstance(
+                    strategy,
+                    (
+                        EvolutionSearchStrategy,
+                        ParamIlsSearchStrategy,
+                        TpeSearchStrategy,
+                        MctsSearchStrategy,
+                        MapElitesSearchStrategy,
+                    ),
+                ):
                     strategy.tell(observation, penalty=timeout_cost if status == "TIMEOUT" else None)
                 else:
                     strategy.tell(observation)

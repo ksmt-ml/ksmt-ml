@@ -56,7 +56,7 @@ class ContractSchemaTest(unittest.TestCase):
                 self.assertEqual(schema["$id"], f"https://ksmt.io/schemas/{name}")
                 self.assertEqual(schema["properties"]["schemaVersion"]["const"], version)
 
-    def test_offline_search_v1_manifest_adds_mcts(self) -> None:
+    def test_offline_search_v1_manifest_adds_paramils_tpe_mcts_and_map_elites(self) -> None:
         v0 = self.load_schema("cvc5-search-manifest-v0.schema.json")
         v1 = self.load_schema("cvc5-search-manifest-v1.schema.json")
         v0["$id"] = v0["$id"].replace("-v0.schema.json", "-v1.schema.json")
@@ -69,8 +69,44 @@ class ContractSchemaTest(unittest.TestCase):
         ]
 
         self.assertEqual(v1_variants[:2], v0_variants)
-        self.assertEqual(len(v1_variants), 3)
-        mcts = v1_variants[2]
+        self.assertEqual(len(v1_variants), 6)
+        paramils = v1_variants[2]
+        self.assertEqual(paramils["properties"]["name"]["const"], "paramils-v0")
+        self.assertEqual(
+            paramils["properties"]["samplingPolicy"]["const"],
+            "iterated-local-search-v0",
+        )
+        self.assertEqual(
+            paramils["required"],
+            [
+                "name",
+                "seed",
+                "samplingPolicy",
+                "neighborhoodSamples",
+                "perturbationSize",
+                "restartProbability",
+                "failureCost",
+            ],
+        )
+        tpe = v1_variants[3]
+        self.assertEqual(tpe["properties"]["name"]["const"], "tpe-v0")
+        self.assertEqual(
+            tpe["properties"]["samplingPolicy"]["const"],
+            "conditional-factorized-tpe-v0",
+        )
+        self.assertEqual(
+            tpe["required"],
+            [
+                "name",
+                "seed",
+                "samplingPolicy",
+                "initialTrials",
+                "gamma",
+                "candidateSamples",
+                "failureCost",
+            ],
+        )
+        mcts = v1_variants[4]
         self.assertEqual(mcts["properties"]["name"]["const"], "mcts-v0")
         self.assertEqual(
             mcts["properties"]["samplingPolicy"]["const"],
@@ -87,26 +123,66 @@ class ContractSchemaTest(unittest.TestCase):
                 "failureCost",
             ],
         )
+        map_elites = v1_variants[5]
+        self.assertEqual(map_elites["properties"]["name"]["const"], "map-elites-v0")
+        self.assertEqual(
+            map_elites["properties"]["samplingPolicy"]["const"],
+            "configuration-quality-diversity-v0",
+        )
+        self.assertEqual(
+            map_elites["required"],
+            [
+                "name",
+                "seed",
+                "samplingPolicy",
+                "initialPopulation",
+                "mutationProbability",
+                "descriptorOptions",
+                "sparsityCap",
+            ],
+        )
         self.assertEqual(v1, v0)
 
-    def test_offline_search_v1_state_adds_mcts(self) -> None:
+    def test_offline_search_v1_state_adds_paramils_tpe_mcts_and_map_elites(self) -> None:
         v0 = self.load_schema("cvc5-search-state-v0.schema.json")
         v1 = self.load_schema("cvc5-search-state-v1.schema.json")
         v0["$id"] = v0["$id"].replace("-v0.schema.json", "-v1.schema.json")
         v0["properties"]["schemaVersion"]["const"] = "cvc5-search-state-v1"
         v0_variants = v0["properties"].pop("strategyState")["oneOf"]
         v1_variants = v1["properties"].pop("strategyState")["oneOf"]
+        paramils = v1["$defs"].pop("paramilsStrategyState")
+        tpe = v1["$defs"].pop("tpeStrategyState")
         mcts = v1["$defs"].pop("mctsStrategyState")
         mcts_tree_node = v1["$defs"].pop("mctsTreeNode")
         mcts_path_step = v1["$defs"].pop("mctsPathStep")
+        map_elites = v1["$defs"].pop("mapElitesStrategyState")
 
         self.assertEqual(v1_variants[:2], v0_variants[:2])
-        self.assertEqual(v1_variants[2], {"$ref": "#/$defs/mctsStrategyState"})
-        self.assertEqual(v1_variants[3], v0_variants[2])
+        self.assertEqual(v1_variants[2], {"$ref": "#/$defs/paramilsStrategyState"})
+        self.assertEqual(v1_variants[3], {"$ref": "#/$defs/tpeStrategyState"})
+        self.assertEqual(v1_variants[4], {"$ref": "#/$defs/mctsStrategyState"})
+        self.assertEqual(v1_variants[5], {"$ref": "#/$defs/mapElitesStrategyState"})
+        self.assertEqual(v1_variants[6], v0_variants[2])
+        self.assertEqual(paramils["properties"]["schemaVersion"]["const"], "cvc5-paramils-state-v0")
+        pending = paramils["properties"]["pendingProposals"]["items"]
+        self.assertEqual(
+            pending["required"], ["requestId", "proposalIndex", "candidate", "phaseKind"]
+        )
+        self.assertEqual(tpe["properties"]["schemaVersion"]["const"], "cvc5-tpe-state-v0")
+        self.assertEqual(
+            tpe["properties"]["pendingProposals"]["items"]["required"],
+            ["requestId", "proposalIndex", "candidate"],
+        )
+        self.assertEqual(
+            tpe["properties"]["observations"]["items"]["required"],
+            ["candidate", "cost", "status", "correctness"],
+        )
         self.assertEqual(
             mcts["properties"]["schemaVersion"]["const"], "cvc5-mcts-state-v0"
         )
-        self.assertEqual(mcts["properties"]["tree"]["$ref"], "#/$defs/mctsTreeNode")
+        self.assertEqual(
+            mcts["properties"]["tree"]["$ref"], "#/$defs/mctsTreeNode"
+        )
         self.assertEqual(
             mcts_tree_node["properties"]["children"]["items"]["$ref"],
             "#/$defs/mctsTreeNode",
@@ -119,6 +195,23 @@ class ContractSchemaTest(unittest.TestCase):
         self.assertEqual(
             pending["properties"]["path"]["items"]["$ref"],
             "#/$defs/mctsPathStep",
+        )
+        self.assertEqual(
+            map_elites["properties"]["schemaVersion"]["const"],
+            "cvc5-map-elites-state-v0",
+        )
+        self.assertEqual(
+            map_elites["properties"]["samplingPolicy"]["const"],
+            "configuration-quality-diversity-v0",
+        )
+        archive_entry = map_elites["properties"]["archive"]["items"]
+        self.assertEqual(
+            archive_entry["required"],
+            ["sparsity", "descriptorValues", "candidate", "cost"],
+        )
+        self.assertEqual(
+            map_elites["properties"]["pendingProposals"]["items"]["required"],
+            ["requestId", "proposalIndex", "candidate"],
         )
         self.assertEqual(v1, v0)
 

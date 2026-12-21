@@ -57,6 +57,40 @@
               "type": "object",
               "additionalProperties": false,
               "required": [
+                "name", "seed", "samplingPolicy", "neighborhoodSamples",
+                "perturbationSize", "restartProbability", "failureCost"
+              ],
+              "properties": {
+                "name": { "const": "paramils-v0" },
+                "seed": { "type": "integer" },
+                "samplingPolicy": { "const": "iterated-local-search-v0" },
+                "neighborhoodSamples": { "type": "integer", "minimum": 1 },
+                "perturbationSize": { "type": "integer", "minimum": 1 },
+                "restartProbability": { "type": "number", "minimum": 0, "maximum": 1 },
+                "failureCost": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name", "seed", "samplingPolicy", "initialTrials",
+                "gamma", "candidateSamples", "failureCost"
+              ],
+              "properties": {
+                "name": { "const": "tpe-v0" },
+                "seed": { "type": "integer" },
+                "samplingPolicy": { "const": "conditional-factorized-tpe-v0" },
+                "initialTrials": { "type": "integer", "minimum": 1 },
+                "gamma": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                "candidateSamples": { "type": "integer", "minimum": 1 },
+                "failureCost": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
                 "name", "seed", "samplingPolicy", "explorationWeight",
                 "rolloutMutationProbability", "failureCost"
               ],
@@ -67,6 +101,27 @@
                 "explorationWeight": { "type": "number", "minimum": 0 },
                 "rolloutMutationProbability": { "type": "number", "minimum": 0, "maximum": 1 },
                 "failureCost": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name", "seed", "samplingPolicy", "initialPopulation",
+                "mutationProbability", "descriptorOptions", "sparsityCap"
+              ],
+              "properties": {
+                "name": { "const": "map-elites-v0" },
+                "seed": { "type": "integer" },
+                "samplingPolicy": { "const": "configuration-quality-diversity-v0" },
+                "initialPopulation": { "type": "integer", "minimum": 1 },
+                "mutationProbability": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                "descriptorOptions": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "sparsityCap": { "type": "integer", "minimum": 1 }
               }
             }
           ]

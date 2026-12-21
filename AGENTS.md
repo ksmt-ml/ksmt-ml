@@ -5,7 +5,11 @@
 `ksmt-ml` develops and validates two provider artifacts consumed through
 production contracts owned by `ksmt-ml-tuner`: versioned ONNX bundles and an
 external Python search worker containing Random Search, evolutionary search,
-and SMAC. Applications never depend on this repository directly.
+SMAC, and — on the `feature/additional-search-providers` branch — ParamILS,
+TPE, MCTS, and MAP-Elites behind worker protocol `cvc5-search-worker-v1`.
+The tuner host on `main` still speaks `cvc5-search-worker-v0` with the three
+original algorithms; JVM-side `v1` support is not implemented yet.
+Applications never depend on this repository directly.
 
 ## Architectural boundaries
 

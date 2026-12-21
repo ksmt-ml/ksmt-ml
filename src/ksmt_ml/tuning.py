@@ -1,8 +1,9 @@
-"""Unified command-line interface for Random Search, evolution, and SMAC3."""
+"""Unified command-line interface for all cvc5 search providers."""
 
 from __future__ import annotations
 
 import argparse
+import math
 from pathlib import Path
 from typing import Sequence
 
@@ -12,6 +13,8 @@ from ksmt_ml.evaluator import (
     SUPPORTED_SCORE_AGGREGATIONS,
     load_json,
 )
+
+DEFAULT_MAP_ELITES_DESCRIPTOR_OPTIONS = ("decision", "solve-bv-as-int", "sat-solver")
 
 
 def _translated_run_argv(arguments: argparse.Namespace) -> tuple[str, list[str]]:
@@ -72,6 +75,77 @@ def _translated_run_argv(arguments: argparse.Namespace) -> tuple[str, list[str]]
         )
         return "smac", common
 
+    if arguments.strategy == "paramils":
+        common.extend(
+            (
+                "--strategy",
+                "paramils",
+                "--max-evaluations",
+                str(arguments.max_optimizer_trials),
+                "--neighborhood-samples",
+                str(arguments.neighborhood_samples),
+                "--perturbation-size",
+                str(arguments.perturbation_size),
+                "--restart-probability",
+                str(arguments.restart_probability),
+            )
+        )
+        return "search", common
+
+    if arguments.strategy == "tpe":
+        common.extend(
+            (
+                "--strategy",
+                "tpe",
+                "--max-evaluations",
+                str(arguments.max_optimizer_trials),
+                "--initial-trials",
+                str(arguments.initial_trials),
+                "--gamma",
+                str(arguments.gamma),
+                "--candidate-samples",
+                str(arguments.candidate_samples),
+            )
+        )
+        return "search", common
+
+    if arguments.strategy == "mcts":
+        common.extend(
+            (
+                "--strategy",
+                "mcts",
+                "--max-evaluations",
+                str(arguments.max_optimizer_trials),
+                "--exploration-weight",
+                str(arguments.exploration_weight),
+                "--rollout-mutation-probability",
+                str(arguments.rollout_mutation_probability),
+            )
+        )
+        return "search", common
+
+    if arguments.strategy == "map-elites":
+        descriptor_options = arguments.map_elites_descriptor_options
+        if descriptor_options is None:
+            descriptor_options = list(DEFAULT_MAP_ELITES_DESCRIPTOR_OPTIONS)
+        common.extend(
+            (
+                "--strategy",
+                "map-elites",
+                "--max-evaluations",
+                str(arguments.max_optimizer_trials),
+                "--map-elites-initial-population",
+                str(arguments.map_elites_initial_population),
+                "--map-elites-mutation-probability",
+                str(arguments.map_elites_mutation_probability),
+                "--map-elites-sparsity-cap",
+                str(arguments.map_elites_sparsity_cap),
+            )
+        )
+        for name in descriptor_options:
+            common.extend(("--map-elites-descriptor-option", name))
+        return "search", common
+
     common.extend(
         (
             "--strategy",
@@ -99,7 +173,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run")
-    run.add_argument("--strategy", choices=("random", "evolution", "smac"), required=True)
+    run.add_argument(
+        "--strategy",
+        choices=("random", "evolution", "smac", "paramils", "tpe", "mcts", "map-elites"),
+        required=True,
+    )
     run.add_argument("--run-dir", type=Path, required=True)
     run.add_argument("--cache-dir", type=Path, default=Path("experiments/cache-v0"))
     run.add_argument("--parameter-space", type=Path, required=True)
@@ -133,6 +211,27 @@ def _build_parser() -> argparse.ArgumentParser:
     run.add_argument("--evolution-initial-mutation-probability", type=float, default=0.05)
     run.add_argument("--evolution-mutation-probability", type=float, default=0.10)
     run.add_argument("--smac-initial-configurations", type=int, default=8)
+    run.add_argument("--neighborhood-samples", type=int, default=32)
+    run.add_argument("--perturbation-size", type=int, default=2)
+    run.add_argument("--restart-probability", type=float, default=0.01)
+    run.add_argument("--initial-trials", type=int, default=8)
+    run.add_argument("--gamma", type=float, default=0.25)
+    run.add_argument("--candidate-samples", type=int, default=64)
+    run.add_argument("--exploration-weight", type=float, default=math.sqrt(2.0))
+    run.add_argument("--rollout-mutation-probability", type=float, default=0.05)
+    run.add_argument("--map-elites-initial-population", type=int, default=8)
+    run.add_argument("--map-elites-mutation-probability", type=float, default=0.10)
+    run.add_argument(
+        "--map-elites-descriptor-option",
+        dest="map_elites_descriptor_options",
+        action="append",
+        default=None,
+        help=(
+            "behavioral descriptor option; repeatable; "
+            f"default: {' '.join(DEFAULT_MAP_ELITES_DESCRIPTOR_OPTIONS)}"
+        ),
+    )
+    run.add_argument("--map-elites-sparsity-cap", type=int, default=4)
 
     status = commands.add_parser("status")
     status.add_argument("--run-dir", type=Path, required=True)

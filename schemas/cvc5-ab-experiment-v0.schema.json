@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ksmt.io/schemas/cvc5-ab-experiment-v0.schema.json",
+  "title": "KSMT cvc5 default-vs-single-parameter-flip A/B experiment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "createdAtEpochMillis",
+    "tsaCliJarSha256",
+    "parameterSpaceId",
+    "backendRole",
+    "featureSchemaVersion",
+    "featureKeys",
+    "config",
+    "workloadIds",
+    "excludedWorkloads",
+    "candidates",
+    "observations",
+    "perCandidate",
+    "selectors",
+    "models",
+    "gate"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "cvc5-ab-experiment-v0" },
+    "createdAtEpochMillis": { "type": "integer", "minimum": 0 },
+    "tsaCliJarSha256": { "$ref": "#/$defs/sha256" },
+    "parameterSpaceId": { "type": "string", "minLength": 1 },
+    "backendRole": { "enum": ["regular-bv", "integer-blasted"] },
+    "featureSchemaVersion": { "const": "cvc5-selector-features-v0" },
+    "featureKeys": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repetitions", "singleParameterOnly", "maxCandidates",
+        "reuseCache", "seed", "timeoutPenalty", "rewardClip"
+      ],
+      "properties": {
+        "repetitions": { "type": "integer", "minimum": 1 },
+        "singleParameterOnly": { "type": "boolean" },
+        "maxCandidates": {
+          "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }]
+        },
+        "reuseCache": { "type": "boolean" },
+        "seed": { "type": "integer" },
+        "timeoutPenalty": { "type": "number", "minimum": 1 },
+        "rewardClip": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "workloadIds": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "excludedWorkloads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["workloadId", "reason"],
+        "properties": {
+          "workloadId": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["candidateId", "options"],
+        "properties": {
+          "candidateId": { "type": "string", "minLength": 1 },
+          "options": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                { "type": "boolean" }, { "type": "integer" },
+                { "type": "number" }, { "type": "string" }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["workloadId", "candidateId", "eligible", "reward"],
+        "properties": {
+          "workloadId": { "type": "string", "minLength": 1 },
+          "candidateId": { "type": "string", "minLength": 1 },
+          "eligible": { "type": "boolean" },
+          "reward": { "oneOf": [{ "type": "number" }, { "type": "null" }] }
+        }
+      }
+    },
+    "perCandidate": { "type": "array" },
+    "selectors": { "type": "object" },
+    "models": { "type": "object" },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["usefulModels", "reason"],
+      "properties": {
+        "usefulModels": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

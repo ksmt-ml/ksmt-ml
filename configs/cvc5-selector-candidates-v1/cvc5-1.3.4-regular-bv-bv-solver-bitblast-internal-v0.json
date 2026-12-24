@@ -1,0 +1,9 @@
+{
+  "candidateId": "cvc5-1.3.4-regular-bv-bv-solver-bitblast-internal-v0",
+  "options": {
+    "bv-solver": "bitblast-internal"
+  },
+  "parameterSpaceId": "cvc5-1.3.4-regular-bv-wide-guarded-v0",
+  "schemaVersion": "cvc5-replay-candidate-v0",
+  "targetSolver": "cvc5"
+}

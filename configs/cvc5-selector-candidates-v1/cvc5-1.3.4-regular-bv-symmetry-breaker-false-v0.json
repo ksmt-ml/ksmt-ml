@@ -1,0 +1,9 @@
+{
+  "candidateId": "cvc5-1.3.4-regular-bv-symmetry-breaker-false-v0",
+  "options": {
+    "symmetry-breaker": false
+  },
+  "parameterSpaceId": "cvc5-1.3.4-regular-bv-wide-guarded-v0",
+  "schemaVersion": "cvc5-replay-candidate-v0",
+  "targetSolver": "cvc5"
+}

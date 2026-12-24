@@ -160,7 +160,11 @@ effect for total TSA wall-clock or another frozen TSA-level objective.
 ## Phase 4 — optional ONNX provider
 
 Status: blocked on evidence, not on API design. Do not train a release model
-from a single workload or a single configurator seed.
+from a single workload or a single configurator seed. A per-contract selector
+experiment (`python -m ksmt_ml.selector`, see `docs/selector-analysis-ru.md`)
+measures with a leave-one-contract-out split whether a cheap feature projection
+beats the best fixed configuration; a release model still requires a larger
+independent corpus and a sealed grouped evaluation.
 
 When sufficient independent data exists, freeze a deterministic feature
 projection and train supervised baselines. Export a selected model only after a

@@ -66,6 +66,21 @@ The smoke runs locally on one workload and one seed. Repository CI runs
 See the [experiment archive index](docs/experiments/README.md) for historical
 datasets and results.
 
+## Configuration selector experiment
+
+A separate experiment tests whether a cheap per-contract feature projection can
+pick one cvc5 configuration that beats the best fixed configuration on unseen
+contracts. The measurement matrix comes from `python -m ksmt_ml.oracle`, the
+supervised selector from `python -m ksmt_ml.selector` (leave-one-contract-out,
+`default` / `bestFixed` / `oracle` baselines), and the self-contained A/B runner
+is `python -m ksmt_ml.ab_experiment`. Start with the
+[configuration selection story](docs/experiments/config-selection-mvp-v0-ru.md)
+(full path and conclusions); details in
+[oracle analysis](docs/oracle-analysis-ru.md),
+[selector](docs/selector-analysis-ru.md) and
+[A/B runner](docs/ab-experiment-ru.md). This is experimental evidence, not a
+production provider.
+
 ## ONNX provider
 
 The model path is inference-only at runtime:

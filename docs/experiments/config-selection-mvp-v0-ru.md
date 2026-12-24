@@ -1,5 +1,13 @@
 # История: подбор конфигурации cvc5 под контракт (идея → реализация → вывод)
 
+> **Серия документов. Начните здесь** — это обзор всего пути и выводы.
+> Детали по шагам:
+> 1. [Как измеряем потолок (oracle-анализ)](../oracle-analysis-ru.md)
+> 2. [ML-селектор и честная оценка](../selector-analysis-ru.md)
+> 3. [A/B runner и команда запуска](../ab-experiment-ru.md)
+>
+> Обратно к обзору ведут ссылки из каждого детального документа.
+
 Документ фиксирует путь эксперимента «можно ли ускорить анализ смарт-контрактов,
 подобрав конфигурацию встроенного SMT-солвера cvc5 под конкретный контракт».
 
@@ -205,8 +213,9 @@ on-repeat-ite-simp=true +0.043; `mvp-eqcv` ~0; `mvp-integer-underflow` ~0.
 `src/ksmt_ml/selector_features.py`, `src/ksmt_ml/ab_experiment.py`.
 Схемы: `schemas/cvc5-oracle-analysis-v0.schema.json`,
 `cvc5-selector-analysis-v0`, `cvc5-selector-features-v0`,
-`cvc5-ab-experiment-v0`. Документы: `docs/oracle-analysis-ru.md`,
-`docs/selector-analysis-ru.md`, `docs/ab-experiment-ru.md`.
+`cvc5-ab-experiment-v0`. Документы: [oracle-анализ](../oracle-analysis-ru.md),
+[selector](../selector-analysis-ru.md),
+[A/B runner](../ab-experiment-ru.md).
 
 Запуск A/B одной командой — см. `docs/ab-experiment-ru.md`.
 

@@ -1,0 +1,9 @@
+{
+  "candidateId": "cvc5-1.3.4-regular-bv-eager-arith-bv-conv-true-v0",
+  "options": {
+    "eager-arith-bv-conv": true
+  },
+  "parameterSpaceId": "cvc5-1.3.4-regular-bv-wide-guarded-v0",
+  "schemaVersion": "cvc5-replay-candidate-v0",
+  "targetSolver": "cvc5"
+}

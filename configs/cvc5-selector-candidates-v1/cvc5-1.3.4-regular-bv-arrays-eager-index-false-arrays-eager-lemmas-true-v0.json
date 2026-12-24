@@ -1,0 +1,10 @@
+{
+  "candidateId": "cvc5-1.3.4-regular-bv-arrays-eager-index-false-arrays-eager-lemmas-true-v0",
+  "options": {
+    "arrays-eager-index": false,
+    "arrays-eager-lemmas": true
+  },
+  "parameterSpaceId": "cvc5-1.3.4-regular-bv-wide-guarded-v0",
+  "schemaVersion": "cvc5-replay-candidate-v0",
+  "targetSolver": "cvc5"
+}

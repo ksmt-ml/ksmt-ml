@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ksmt.io/schemas/cvc5-selector-analysis-v0.schema.json",
+  "title": "KSMT cvc5 per-contract configuration selector analysis",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "createdAtEpochMillis",
+    "oracleReportSha256",
+    "backendRole",
+    "featureSchemaVersion",
+    "featureKeys",
+    "featureExtractionNanos",
+    "minimumGain",
+    "workloadCount",
+    "candidateCount",
+    "workloads",
+    "models",
+    "gate"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "cvc5-selector-analysis-v0" },
+    "createdAtEpochMillis": { "type": "integer", "minimum": 0 },
+    "oracleReportSha256": { "$ref": "#/$defs/sha256" },
+    "parameterSpaceId": { "type": "string", "minLength": 1 },
+    "backendRole": { "enum": ["regular-bv", "integer-blasted"] },
+    "objective": { "type": "string" },
+    "featureSchemaVersion": { "const": "cvc5-selector-features-v0" },
+    "featureKeys": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "featureExtractionNanos": { "type": "integer", "minimum": 0 },
+    "minimumGain": { "type": "number" },
+    "workloadCount": { "type": "integer", "minimum": 1 },
+    "candidateCount": { "type": "integer", "minimum": 1 },
+    "workloads": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["workloadId", "features"],
+        "properties": {
+          "workloadId": { "type": "string", "minLength": 1 },
+          "features": {
+            "type": "object",
+            "additionalProperties": { "type": "number" }
+          }
+        }
+      }
+    },
+    "models": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/modelResult" }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimumGain",
+        "modelsBeatingBestFixed",
+        "anyModelBeatsBestFixed",
+        "reason"
+      ],
+      "properties": {
+        "minimumGain": { "type": "number" },
+        "modelsBeatingBestFixed": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "anyModelBeatsBestFixed": { "type": "boolean" },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "prediction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workloadId",
+        "predictedCandidateId",
+        "effectiveCandidateId",
+        "usedFallback",
+        "selectedReward",
+        "defaultReward",
+        "bestFixedReward",
+        "oracleReward"
+      ],
+      "properties": {
+        "workloadId": { "type": "string", "minLength": 1 },
+        "predictedCandidateId": { "type": "string", "minLength": 1 },
+        "effectiveCandidateId": { "type": "string", "minLength": 1 },
+        "usedFallback": { "type": "boolean" },
+        "selectedReward": { "type": "number" },
+        "defaultReward": { "type": "number" },
+        "bestFixedReward": { "type": "number" },
+        "oracleReward": { "type": "number" }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workloadCount",
+        "selectedGeometricSpeedup",
+        "bestFixedGeometricSpeedup",
+        "defaultGeometricSpeedup",
+        "oracleGeometricSpeedup",
+        "logGainVsBestFixed",
+        "relativeGainVsBestFixed",
+        "top1Recall",
+        "fallbackCount",
+        "positiveWorkloadFraction",
+        "bootstrap95LogGain",
+        "beatsBestFixed",
+        "beatsDefault",
+        "useful"
+      ],
+      "properties": {
+        "workloadCount": { "type": "integer", "minimum": 1 },
+        "selectedGeometricSpeedup": { "type": "number", "exclusiveMinimum": 0 },
+        "bestFixedGeometricSpeedup": { "type": "number", "exclusiveMinimum": 0 },
+        "defaultGeometricSpeedup": { "type": "number", "exclusiveMinimum": 0 },
+        "oracleGeometricSpeedup": { "type": "number", "exclusiveMinimum": 0 },
+        "logGainVsBestFixed": { "type": "number" },
+        "relativeGainVsBestFixed": { "type": "number", "exclusiveMinimum": 0 },
+        "top1Recall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fallbackCount": { "type": "integer", "minimum": 0 },
+        "positiveWorkloadFraction": { "type": "number", "minimum": 0, "maximum": 1 },
+        "bootstrap95LogGain": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["low", "high", "mean"],
+          "properties": {
+            "low": { "type": "number" },
+            "high": { "type": "number" },
+            "mean": { "type": "number" }
+          }
+        },
+        "beatsBestFixed": { "type": "boolean" },
+        "beatsDefault": { "type": "boolean" },
+        "useful": { "type": "boolean" }
+      }
+    },
+    "modelResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evaluation", "predictions", "metrics"],
+      "properties": {
+        "evaluation": { "enum": ["leave-one-contract-out", "fixed-holdout"] },
+        "bestFixedCandidateId": { "type": "string", "minLength": 1 },
+        "devWorkloadIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "holdoutWorkloadIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "perFold": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["testWorkloadId", "bestFixedCandidateId"],
+            "properties": {
+              "testWorkloadId": { "type": "string", "minLength": 1 },
+              "bestFixedCandidateId": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "predictions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/prediction" }
+        },
+        "metrics": { "$ref": "#/$defs/metrics" }
+      }
+    }
+  }
+}

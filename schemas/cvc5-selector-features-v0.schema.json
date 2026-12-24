@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ksmt.io/schemas/cvc5-selector-features-v0.schema.json",
+  "title": "KSMT cvc5 per-workload selector feature projection",
+  "type": "object",
+  "additionalProperties": { "type": "number" },
+  "required": [
+    "profileCount",
+    "profileEventCount",
+    "checkCount",
+    "satCount",
+    "unsatCount",
+    "unknownCount",
+    "assertionTotal",
+    "assertionMeanPerCheck",
+    "treeNodeMean",
+    "treeNodeMax",
+    "uniqueNodeMean",
+    "functionApplicationTotal",
+    "uninterpretedConstantTotal",
+    "quantifierTotal",
+    "distinctOperators",
+    "distinctSorts"
+  ],
+  "properties": {
+    "profileCount": { "type": "integer", "minimum": 0 },
+    "profileEventCount": { "type": "integer", "minimum": 0 },
+    "checkCount": { "type": "integer", "minimum": 0 },
+    "satCount": { "type": "integer", "minimum": 0 },
+    "unsatCount": { "type": "integer", "minimum": 0 },
+    "unknownCount": { "type": "integer", "minimum": 0 },
+    "assertionTotal": { "type": "integer", "minimum": 0 },
+    "assertionMeanPerCheck": { "type": "number", "minimum": 0 },
+    "treeNodeMean": { "type": "number", "minimum": 0 },
+    "treeNodeMax": { "type": "integer", "minimum": 0 },
+    "uniqueNodeMean": { "type": "number", "minimum": 0 },
+    "functionApplicationTotal": { "type": "integer", "minimum": 0 },
+    "uninterpretedConstantTotal": { "type": "integer", "minimum": 0 },
+    "quantifierTotal": { "type": "integer", "minimum": 0 },
+    "distinctOperators": { "type": "integer", "minimum": 0 },
+    "distinctSorts": { "type": "integer", "minimum": 0 }
+  }
+}

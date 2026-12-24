@@ -14,6 +14,13 @@ from ksmt_ml.ab_experiment import (
 )
 from ksmt_ml.evaluator import load_json
 
+try:
+    import sklearn  # noqa: F401
+
+    HAS_SKLEARN = True
+except ModuleNotFoundError:
+    HAS_SKLEARN = False
+
 ROOT = Path(__file__).resolve().parents[1]
 PARAMETER_SPACE = ROOT / "configs" / "cvc5-regular-bv-parameter-space-v0.json"
 
@@ -109,6 +116,7 @@ class LeaveOneOutTest(unittest.TestCase):
         x = {"w1": [0.0, 0.0], "w2": [0.0, 0.1], "w3": [1.0, 1.0], "w4": [1.0, 1.1]}
         return workloads, candidates, eligibility, reward, x
 
+    @unittest.skipUnless(HAS_SKLEARN, "scikit-learn is an optional analysis dependency")
     def test_nearest_neighbor_is_useful_and_reports_change_metrics(self) -> None:
         workloads, candidates, eligibility, reward, x = self._setup()
         result = _evaluate_leave_one_out(

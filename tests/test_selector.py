@@ -10,6 +10,13 @@ from ksmt_ml.selector import (
     load_matrix,
 )
 
+try:
+    import sklearn  # noqa: F401
+
+    HAS_SKLEARN = True
+except ModuleNotFoundError:
+    HAS_SKLEARN = False
+
 
 def _report():
     return {
@@ -56,6 +63,7 @@ class MatrixTest(unittest.TestCase):
 
 
 class LeaveOneOutTest(unittest.TestCase):
+    @unittest.skipUnless(HAS_SKLEARN, "scikit-learn is an optional analysis dependency")
     def test_nearest_neighbor_beats_best_fixed(self) -> None:
         workloads, candidates, eligibility, reward = load_matrix(_report())
         result = evaluate_leave_one_out(
@@ -79,6 +87,7 @@ class LeaveOneOutTest(unittest.TestCase):
         )
         self.assertFalse(result["metrics"]["beatsBestFixed"])
 
+    @unittest.skipUnless(HAS_SKLEARN, "scikit-learn is an optional analysis dependency")
     def test_ineligible_prediction_falls_back_to_default(self) -> None:
         report = _report()
         # make A ineligible on w1; the label space still contains A from other folds
@@ -130,6 +139,7 @@ class GateTest(unittest.TestCase):
 
 
 class FixedHoldoutTest(unittest.TestCase):
+    @unittest.skipUnless(HAS_SKLEARN, "scikit-learn is an optional analysis dependency")
     def test_fixed_holdout_trains_on_dev_only(self) -> None:
         workloads, candidates, eligibility, reward = load_matrix(_report())
         result = evaluate_fixed_holdout(
